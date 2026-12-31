@@ -1,0 +1,37 @@
+# Makes the signed file for Google Play. Start it by hand: Actions > Release > Run workflow.
+# Needs the secrets listed in docs/OWNER_GUIDE.md. It uploads nothing to Google.
+name: Release
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - name: Check that the keys are there
+        env:
+          HAVE: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' && secrets.KEY_ALIAS != '' && secrets.KEY_PASSWORD != '' && secrets.ADMOB_APP_ID != '' && secrets.ADMOB_BANNER_ID != '' && secrets.ADMOB_REWARDED_ID != '' && secrets.REVENUECAT_KEY != '' }}
+        run: |
+          [ "$HAVE" = true ] || { echo "::error::A secret is missing. See docs/OWNER_GUIDE.md, step 5."; exit 1; }
+      - name: Test, then build the signed bundle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+          ADMOB_REWARDED_ID: ${{ secrets.ADMOB_REWARDED_ID }}
+          REVENUECAT_KEY: ${{ secrets.REVENUECAT_KEY }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          printf %s "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+          ./gradlew --console=plain :core:test :app:bundleRelease
+          rm -f "$KEYSTORE_FILE"
+      - uses: actions/upload-artifact@v4
+        with: { name: play-bundle, path: app/build/outputs/bundle/release/*.aab, retention-days: 14 }
