@@ -16,6 +16,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,7 +37,10 @@ import app.glow.service.FeedService
 
 /** Covering only Reels, Shorts and the like. The notice comes first, on its own: Google Play asks for that. */
 @Composable
-fun FeedsPage(s: Settings, snap: Snapshot, close: () -> Unit) = Page(Modifier.safeDrawingPadding()) {
+fun FeedsPage(s: Settings, snap: Snapshot, close: () -> Unit) = key(s.feedConsent) { Content(s, snap, close) } // the key starts the next page at its top
+
+@Composable
+private fun Content(s: Settings, snap: Snapshot, close: () -> Unit) = Page(Modifier.safeDrawingPadding()) {
     val c = LocalContext.current
     val g = c.graph
     val access = rememberFeedAccess()

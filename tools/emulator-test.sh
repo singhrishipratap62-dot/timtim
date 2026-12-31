@@ -37,6 +37,7 @@ adb logcat -c || true
 say "testing"
 timeout 900 adb shell am instrument -w "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/result.txt"
 adb logcat -d > "$OUT/logcat.txt"
+grep -E " (EndToEnd|Feeds|Guard|BlockOverlay) *:" "$OUT/logcat.txt" > "$OUT/ours.txt" || true
 adb pull "/sdcard/Android/data/$PKG/files/shots" "$OUT/" || true
 adb emu kill || true
 grep -q '^OK (' "$OUT/result.txt"

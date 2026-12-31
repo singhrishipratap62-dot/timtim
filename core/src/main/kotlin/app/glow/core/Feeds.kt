@@ -10,8 +10,13 @@ data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     fun holds(x: Int, y: Int) = x in left until right && y in top until bottom
 }
 
-/** A short-video feed that is open right now. The cover goes from the top of the screen to [coverTo]. */
-data class FeedHit(val key: String, val packageName: String, val coverTo: Int)
+/**
+ * A short-video feed that is open right now. The cover goes from the top of the screen to [coverTo].
+ *
+ * It must leave a hair of the feed itself free, just left of [right]: Android calls a view invisible once
+ * other windows hide all of it, and then we could no longer tell whether the feed is still open.
+ */
+data class FeedHit(val key: String, val packageName: String, val coverTo: Int, val right: Int)
 
 /**
  * How to spot one app's endless short videos, read from a rule file in resources/feeds.
@@ -48,7 +53,7 @@ data class FeedRule(
         // Leave the app's own tab bar free, so someone who lands on the feed can still go to their messages
         val below = window.bottom - feed.bottom
         val tabBar = below >= window.height * TAB_BAR_MIN && below <= window.height * TAB_BAR_MAX
-        return FeedHit(key, packageName, if (tabBar) feed.bottom else window.bottom)
+        return FeedHit(key, packageName, if (tabBar) feed.bottom else window.bottom, feed.right)
     }
 
     /** The app's own tab for this feed sits at the bottom. A "Shorts" button on a channel page does not. */

@@ -48,11 +48,11 @@ class BlockOverlay(private val context: Context) {
 
     /** With [feed] only that part of the app is covered, and the app underneath keeps the Back button. */
     fun show(pkg: String, reason: BlockReason, feed: FeedHit? = null) {
-        val height = heightFor(feed)
+        val (width, height) = sizeFor(feed)
         val old = root
         val p0 = params
         if (old != null && p0 != null && showing == pkg to reason && (p0.flags and NOT_FOCUSABLE != 0) == (feed != null)) {
-            if (p0.height != height) { p0.height = height; runCatching { windows.updateViewLayout(old, p0) } }
+            if (p0.height != height || p0.width != width) { p0.height = height; p0.width = width; runCatching { windows.updateViewLayout(old, p0) } }
             return
         }
         hide()
@@ -76,13 +76,13 @@ class BlockOverlay(private val context: Context) {
             }
         }
         val p = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, height,
+            width, height,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
                 (if (feed != null) NOT_FOCUSABLE else 0),
             PixelFormat.OPAQUE,
         )
-        p.gravity = Gravity.TOP
+        p.gravity = Gravity.TOP or Gravity.LEFT
         // Cover the strips behind the clock and the navigation bar too; the screen keeps its own content clear of them
         if (Build.VERSION.SDK_INT >= 30) {
             p.fitInsetsTypes = 0
@@ -113,11 +113,13 @@ class BlockOverlay(private val context: Context) {
         audio.abandonAudioFocusRequest(quiet)
     }
 
-    private fun heightFor(feed: FeedHit?): Int {
+    private fun sizeFor(feed: FeedHit?): Pair<Int, Int> {
+        if (feed == null) return WindowManager.LayoutParams.MATCH_PARENT to WindowManager.LayoutParams.MATCH_PARENT
         val m = DisplayMetrics()
         @Suppress("DEPRECATION") // the replacement needs API 30
         windows.defaultDisplay.getRealMetrics(m)
-        return if (feed == null || feed.coverTo >= m.heightPixels) WindowManager.LayoutParams.MATCH_PARENT else feed.coverTo
+        // See FeedHit for why a hair of the feed stays free
+        return minOf(feed.right, m.widthPixels) - HAIR_PX to minOf(feed.coverTo, m.heightPixels)
     }
 
     /** Presses Back inside the app, which leaves the feed. If the app won't go, the home screen always works. */
@@ -168,6 +170,7 @@ class BlockOverlay(private val context: Context) {
 
     private companion object {
         const val RECENT = 12
+        const val HAIR_PX = 2
         const val LEAVE_MS = 1_500L
         const val NOT_FOCUSABLE = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
     }

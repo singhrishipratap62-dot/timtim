@@ -62,7 +62,7 @@ jobs:
       # Screenshots go to the ci-shots branch, so anyone (and any coding agent) can look at them
       - if: always() && github.event_name == 'push' && hashFiles('out/shots/*.png') != ''
         run: |
-          cp out/result.txt out/shots/ || true
+          cp out/result.txt out/ours.txt out/shots/ || true
           cd out/shots && git init -q -b "ci-shots-${{ matrix.api }}" && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screenshots from ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD

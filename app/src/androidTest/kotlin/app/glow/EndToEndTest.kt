@@ -284,6 +284,8 @@ class EndToEndTest {
         val from = System.currentTimeMillis()
         until(10_000, "the feed is covered") { d.hasObject(By.textContains(cover)) }
         android.util.Log.i("EndToEnd", "Feed covered after ${System.currentTimeMillis() - from} ms")
+        // Android reports a covered view as invisible, which once made the cover blink
+        for (i in 1..30) { Thread.sleep(100); assertTrue("the cover stays up", d.hasObject(By.textContains(cover))) }
         shot("63-feed-covered")
         d.findObject(By.desc("Messages")).click()
         assertTrue("the tab bar still works", d.wait(Until.gone(By.textContains(cover)), 5_000))
@@ -342,11 +344,19 @@ class EndToEndTest {
         ready { it.copy(apps = emptyList(), feedConsent = true, feeds = setOf("youtube")) }
         switchService(true)
         val covered = runCatching {
-            c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/shorts")).setPackage(yt).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            see(cover, 40_000) != null
+            if (android.os.Build.VERSION.SDK_INT >= 33) d.executeShellCommand("pm grant $yt android.permission.POST_NOTIFICATIONS")
+            open(yt)
+            val tab = d.wait(Until.findObject(By.pkg(yt).desc("Shorts")), 30_000)
+            Thread.sleep(3_000); shot("70-real-youtube-home")
+            val early = d.hasObject(By.textContains(cover))
+            if (tab != null) tab.click() else c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/shorts")).setPackage(yt).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val seen = see(cover, 30_000) != null
+            shot("71-real-youtube-shorts"); d.dumpWindowHierarchy(File(shots, "real-youtube.xml"))
+            if (seen) { tap("Back to YouTube"); d.wait(Until.gone(By.textContains(cover)), 8_000) }
+            shot("72-real-youtube-after")
+            "tab found = ${tab != null}, home page covered = $early, Shorts covered = $seen, left after Back = ${seen && !d.hasObject(By.textContains(cover))}"
         }
-        report.writeText("YouTube ${info.versionName}: covered = $covered, broken = ${g.store.now.feedBroken}\n")
-        runCatching { shot("70-real-youtube"); d.dumpWindowHierarchy(File(shots, "real-youtube.xml")) }
+        report.writeText("YouTube ${info.versionName}: $covered, broken = ${g.store.now.feedBroken}\n")
         switchService(false)
     }
 
