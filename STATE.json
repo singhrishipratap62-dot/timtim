@@ -1,19 +1,48 @@
 {
   "updated": "2026-12-31",
   "version": "0.1.0",
-  "summary": "Version 1 is written. See 'verified' for what has really been shown to work.",
+  "summary": "Version 1 is built and passes on virtual phones. It has not been on a real phone or on Play.",
   "verified": {
     "core_rules": "unit tests pass in CI",
     "build_lint_release_bundle": "pass in CI",
-    "virtual_phones": "not passed yet",
+    "virtual_phones": "pass in CI on Android 16 (1080x2400) and Android 8 (480x854): 6 end-to-end tests each, screenshots looked at",
     "real_phone": "not tested",
     "real_purchases_and_ads": "not tested, needs owner accounts"
   },
-  "done": ["PRD", "core rules", "tracking", "onboarding", "mascot", "home", "limits", "focus sessions and windows", "block screen", "breaks", "focus lock", "strict mode", "streaks and outfits", "widget", "share card", "Pro screen", "test ads and simulated purchases", "Play drafts", "store icon and banner"],
-  "in_progress": ["End-to-end test on two virtual phones"],
-  "blocked": [
-    {"task": "T-10", "by": "owner", "why": "A week on the real test phone"},
-    {"task": "T-13", "by": "owner", "why": "Play, AdMob and RevenueCat accounts and keys"}
+  "done": [
+    "PRD",
+    "core rules",
+    "tracking",
+    "onboarding",
+    "mascot",
+    "home",
+    "limits",
+    "focus sessions and windows",
+    "block screen",
+    "breaks",
+    "focus lock",
+    "strict mode",
+    "streaks and outfits",
+    "widget",
+    "share card",
+    "Pro screen",
+    "test ads and simulated purchases",
+    "Play drafts",
+    "store icon and banner",
+    "store phone pictures"
   ],
-  "next": "Get the 'phone' jobs in the Build workflow green, look at the screenshots on ci-shots-36 and ci-shots-26, and fix what looks wrong."
+  "in_progress": [],
+  "blocked": [
+    {
+      "task": "T-10",
+      "by": "owner",
+      "why": "A week on the real test phone"
+    },
+    {
+      "task": "T-13",
+      "by": "owner",
+      "why": "Play, AdMob and RevenueCat accounts and keys"
+    }
+  ],
+  "next": "T-10 and T-13 wait for the owner. Without them, an agent can start V2-1 (docs/BACKLOG.md): blocking only Reels and Shorts."
 }

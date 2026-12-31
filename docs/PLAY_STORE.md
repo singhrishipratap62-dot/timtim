@@ -34,7 +34,7 @@ The owner checks and submits each form. Statements in them are the owner's to co
 > PERMISSIONS
 > Usage access counts your time. Display over other apps shows the block screen. Timtim does not use the Accessibility permission.
 
-**Pictures:** the icon and banner are in `docs/store/`. Still to choose (T-14): at least four phone screenshots, from the `ci-shots-36` branch.
+**Pictures:** the icon and banner are in `docs/store/`. The five phone pictures there, `shot-1` to `shot-5`, are real screens from the virtual phone. To remake them after a design change: `tools/store-shots.sh <folder with the ci-shots-36 pictures> docs/store`.
 
 ## Foreground service form (special use)
 **What it does:** The user picks apps and a daily limit or focus time. The service checks which app is in front about once a second and shows the user's own block screen over a chosen app when the limit or focus time applies.

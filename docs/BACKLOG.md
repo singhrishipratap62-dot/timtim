@@ -9,7 +9,6 @@ Take the first open task whose needs are met. Move finished ones to the bottom w
 | T-10 | Week-long test on the moto edge 70 | Every line of `PHONE_TEST.md` is ticked or has a note; each failure is a task here | Owner |
 | T-11 | Fix what T-10 finds | Each failed line passes on the same phone | T-10 |
 | T-13 | Real keys | Keys from `OWNER_GUIDE.md` are Actions secrets; a signed bundle from Actions uploads to Play's internal testing; a licence tester buys each product and a pass once | Owner accounts |
-| T-14 | Store pictures | Icon 512, feature graphic 1024×500, 4 or more phone screenshots, all original, in `docs/store/` | |
 | T-15 | Privacy policy online | Brackets filled, checked by a lawyer, on a public page, link in `branding.properties` | Owner |
 | T-16 | Name check | Play Store and trademark search noted in `DECISIONS.md`; rename if taken | Owner |
 | T-17 | Under-18 decision | Audience chosen; if 18+, onboarding stops under-18s; if 13+, `Ads.ADS_FOR_UNDER_18` set as the lawyer says | Owner |
@@ -38,3 +37,9 @@ Take the first open task whose needs are met. Move finished ones to the bottom w
 | T-23 | Own font (open licence) | Licence file in the repo, app grows under 300 KB |
 | T-24 | Weekly recap | A Sunday card with the week against the one before |
 | T-25 | Refundable deposit | Not before a lawyer's written advice (PRD section 10) |
+
+## Done
+
+| Id | Task | Proof |
+|---|---|---|
+| T-14 | Store pictures: icon, banner and five phone pictures in `docs/store/` | Made from the screens of the build at `19d1de3` |
