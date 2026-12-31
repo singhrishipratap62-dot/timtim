@@ -1,0 +1,46 @@
+package app.glow.ui
+
+import android.provider.Settings
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.glow.BuildConfig
+import app.glow.core.GlowStage
+import app.glow.core.MascotScene
+import app.glow.core.Outfit
+
+fun stageText(stage: GlowStage): String = when (stage) {
+    GlowStage.BRIGHT -> "Full glow"
+    GlowStage.STEADY -> "Steady glow"
+    GlowStage.FLICKER -> "Flickering"
+    GlowStage.DIM -> "Dim"
+    GlowStage.EMBER -> "Almost out"
+}
+
+/** The animated firefly. Stands still when the phone's "remove animations" setting is on. */
+@Composable
+fun Mascot(score: Int, outfit: Outfit, modifier: Modifier = Modifier, animate: Boolean = true) {
+    val context = LocalContext.current
+    val moving = animate && remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
+    val label = "${BuildConfig.MASCOT} the firefly, ${stageText(GlowStage.of(score)).lowercase()}"
+    val described = modifier.semantics { contentDescription = label }
+    if (moving) {
+        val phase by rememberInfiniteTransition(label = "mascot").animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "phase")
+        // The phase is read while drawing, so a frame redraws the canvas and recomposes nothing
+        Canvas(described) { drawIntoCanvas { MascotCanvas.draw(it.nativeCanvas, MascotScene.build(score, outfit, phase, phase in 0.92f..0.96f), size.width, size.height) } }
+    } else {
+        Canvas(described) { drawIntoCanvas { MascotCanvas.draw(it.nativeCanvas, MascotScene.build(score, outfit), size.width, size.height) } }
+    }
+}

@@ -1,0 +1,88 @@
+package app.glow.ui
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import app.glow.graph
+import app.glow.service.GuardService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+enum class Tab(val label: String, val sign: String) { HOME("Home", "✦"), APPS("Limits", "◐"), FOCUS("Focus", "◉"), ME("Me", "☺") }
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { GlowTheme { Root() } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        GuardService.start(this)
+        lifecycleScope.launch(Dispatchers.Default) { graph.engine.completeSessionIfDue(); graph.engine.refresh() }
+    }
+
+    @Composable
+    private fun Root() {
+        val s by graph.store.settings.collectAsState()
+        val snap by graph.engine.snapshot.collectAsState()
+        if (!s.onboarded) return Onboarding { GuardService.start(this) }
+        var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+        var pro by rememberSaveable { mutableStateOf(false) }
+        if (pro) {
+            BackHandler { pro = false }
+            return Paywall(s) { pro = false }
+        }
+        BackHandler(tab != Tab.HOME) { tab = Tab.HOME }
+        Scaffold(
+            containerColor = Night.sky,
+            bottomBar = {
+                NavigationBar(containerColor = Night.card) {
+                    Tab.entries.forEach { t ->
+                        NavigationBarItem(
+                            selected = tab == t, onClick = { tab = t },
+                            icon = { Text(t.sign, style = MaterialTheme.typography.titleMedium) }, label = { Text(t.label) },
+                            colors = NavigationBarItemDefaults.colors(selectedIconColor = Night.sky, selectedTextColor = Night.amber, indicatorColor = Night.amber, unselectedIconColor = Night.muted, unselectedTextColor = Night.muted),
+                        )
+                    }
+                }
+            },
+        ) { pad ->
+            when (tab) {
+                Tab.HOME -> Page(Modifier.padding(pad)) { Home(s, snap, openLimits = { tab = Tab.APPS }, openFocus = { tab = Tab.FOCUS }) }
+                Tab.APPS -> Limits(s, snap, Modifier.padding(pad)) { pro = true }
+                Tab.FOCUS -> Page(Modifier.padding(pad)) { Focus(s, snap) { pro = true } }
+                Tab.ME -> Page(Modifier.padding(pad)) { Me(s, snap) { pro = true } }
+            }
+        }
+    }
+}
+
+@Composable
+fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(14.dp), content = content)

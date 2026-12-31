@@ -2,13 +2,50 @@ name: Build
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"; java -version; ls -l /dev/kvm
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      # The same debug key every time, so a new test app installs over the old one
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
+      - run: ./gradlew --console=plain :core:test :app:assembleDebug :app:assembleDebugAndroidTest
+      - run: ./gradlew --console=plain :app:lintDebug :app:bundleRelease
+      - uses: actions/upload-artifact@v4
+        with: { name: test-app, path: app/build/outputs/apk/debug/*.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: apks, path: app/build/outputs/apk, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reports, path: '**/build/reports', retention-days: 7 }
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 36, size: 1080x2400, density: 420 }
+          - { api: 26, size: 480x854, density: 240 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - run: sudo chmod 666 /dev/kvm
+      - run: ./tools/emulator-test.sh ${{ matrix.api }} ${{ matrix.size }} ${{ matrix.density }} apks out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'phone-${{ matrix.api }}', path: out }

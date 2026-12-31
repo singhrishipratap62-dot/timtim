@@ -1,0 +1,167 @@
+package app.glow
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.UiScrollable
+import androidx.test.uiautomator.UiSelector
+import androidx.test.uiautomator.Until
+import app.glow.core.Outfit
+import app.glow.core.Pledge
+import app.glow.data.Settings
+import app.glow.service.GuardService
+import app.glow.share.ShareCard
+import app.glow.ui.MascotCanvas
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * Drives the real app on an emulator, opens a real other app and checks that it is really blocked.
+ * Saves screenshots to the app's external files folder; tools/emulator-test.sh collects them.
+ */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class EndToEndTest {
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val c: Context = inst.targetContext
+    private val d = UiDevice.getInstance(inst)
+    private val g get() = c.graph
+    private val shots = File(c.getExternalFilesDir(null), "shots").apply { mkdirs() }
+
+    /** Any ordinary app will do; which ones exist differs between emulator images. */
+    private val target by lazy {
+        val all = g.device.apps().map { it.packageName }
+        listOf("com.android.chrome", "com.google.android.calendar", "com.google.android.deskclock", "com.android.deskclock").firstOrNull { it in all } ?: all.first()
+    }
+
+    @Before
+    fun setUp() {
+        d.wakeUp()
+        d.executeShellCommand("wm dismiss-keyguard")
+        d.executeShellCommand("appops set ${c.packageName} GET_USAGE_STATS allow")
+        d.executeShellCommand("appops set ${c.packageName} SYSTEM_ALERT_WINDOW allow")
+        if (android.os.Build.VERSION.SDK_INT >= 33) d.executeShellCommand("pm grant ${c.packageName} android.permission.POST_NOTIFICATIONS")
+        d.pressHome()
+    }
+
+    private fun shot(name: String) { d.waitForIdle(1500); d.takeScreenshot(File(shots, "$name.png")) }
+
+    private fun open(pkg: String) {
+        val i = c.packageManager.getLaunchIntentForPackage(pkg)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        c.startActivity(i)
+    }
+
+    private fun see(text: String, ms: Long = 10_000): UiObject2? = d.wait(Until.findObject(By.textContains(text)), ms)
+
+    /** Finds text, scrolling down if it is below the fold on a small screen. */
+    private fun tap(text: String) {
+        var o = see(text, 4_000)
+        if (o == null) {
+            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().textContains(text)) }
+            o = see(text, 3_000)
+        }
+        if (o == null) shot("missing-" + text.filter { it.isLetterOrDigit() })
+        assertNotNull("'$text' should be on screen", o)
+        o!!.click()
+        d.waitForIdle()
+    }
+
+    private fun ready(change: (Settings) -> Settings = { it }) = inst.runOnMainSync {
+        g.store.update { change(it.copy(onboarded = true, disclosureAccepted = true, age = app.glow.core.AgeBand.ADULT, apps = listOf(target), session = null, pass = null, isPro = false, since = LocalDate.now().toEpochDay())) }
+    }
+
+    @Test
+    fun a_onboarding() {
+        inst.runOnMainSync { g.store.update { Settings() } }
+        open(c.packageName)
+        assertNotNull(see("Namaste")); shot("01-welcome")
+        tap("Let's start"); tap("Prepare for an exam"); shot("02-goal")
+        tap("Next"); assertNotNull(see("Are you 18")); shot("03-age")
+        tap("Yes, 18"); tap("Next"); shot("04-budget")
+        tap("Next"); shot("05-disclosure")
+        tap("I agree"); shot("06-access")
+        tap("Choose my apps")
+        assertNotNull("home opens", see("Choose apps to limit")); shot("07-home-empty")
+        assertTrue(g.store.now.onboarded && g.store.now.disclosureAccepted)
+        tap("Choose apps to limit"); assertNotNull(see("Your daily limit")); shot("08-limits")
+    }
+
+    @Test
+    fun b_sessionBlocksTheApp() {
+        ready()
+        open(c.packageName)
+        tap("Focus"); assertNotNull(see("Focus session")); shot("10-focus")
+        tap("Start 25 min"); assertNotNull(see("End early")); shot("11-running")
+        assertTrue("guard runs", GuardService.running)
+
+        open(target)
+        assertNotNull("block screen over $target", see("Back to focus", 20_000)); shot("12-blocked")
+        tap("Back to focus")
+        assertTrue("block screen leaves with the app", d.wait(Until.gone(By.text("Back to focus")), 10_000))
+
+        open(target)
+        assertNotNull(see("Back to focus", 20_000))
+        tap("I need a short break"); assertNotNull(see("Take a short break?")); shot("13-break")
+        tap("breathe 1 minute"); Thread.sleep(1500); shot("14-breathe")
+        assertNotNull(see("Type this to open", 75_000)); shot("15-type")
+        val line = app.glow.core.Lines.typingSentences.first { d.hasObject(By.text(it)) }
+        d.findObject(By.clazz("android.widget.EditText")).text = line
+        tap("Open for 5 minutes")
+        Thread.sleep(8_000)
+        assertNull("no block during a break", d.findObject(By.text("Back to focus"))); shot("16-on-break")
+        inst.runOnMainSync { g.store.update { it.copy(pass = null) } }
+        assertNotNull("blocked again when the break ends", see("Back to focus", 20_000))
+    }
+
+    @Test
+    fun c_lockAndPaidPass() {
+        ready()
+        inst.runOnMainSync { g.engine.startSession(25, Pledge.TWENTY_NINE) }
+        assertFalse("a lock does not simply stop", g.engine.stopSession())
+        open(c.packageName); Thread.sleep(1500)
+        open(target)
+        assertNotNull(see("Focus lock is on", 20_000)); shot("20-lock")
+        tap("I need to get out"); assertNotNull(see("Leave the lock?")); shot("21-lock-exit")
+        tap("Pay ")
+        Thread.sleep(8_000)
+        assertNull("paid pass opens the app", d.findObject(By.text("Back to focus")))
+        assertTrue(g.store.now.redeemed.size >= 1 && g.store.now.session?.isLock == true)
+    }
+
+    @Test
+    fun d_timeIsCounted() {
+        ready { it.copy(budgetMinutes = 15) }
+        open(target); Thread.sleep(12_000)
+        val s = g.engine.refresh()
+        assertTrue("tracking", s.tracking)
+        assertTrue("some time counted, got ${s.usedMs}", s.usedMs >= 8_000)
+    }
+
+    @Test
+    fun e_screens() {
+        ready { it.copy(outfit = Outfit.SCARF) }
+        open(c.packageName); Thread.sleep(2500); shot("30-home")
+        tap("Limits"); Thread.sleep(1500); shot("31-limits")
+        tap("Me"); shot("32-me")
+        tap("Get Pro"); assertNotNull(see("a year")); shot("33-pro")
+        tap("Continue"); Thread.sleep(2500)
+        assertTrue("test purchase turns Pro on", g.store.now.isPro)
+        fun save(b: Bitmap, n: String) = File(shots, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        save(ShareCard.draw(g.engine.refresh(), Outfit.TOPPER, true), "40-share")
+        save(MascotCanvas.bitmap(72, Outfit.PLAIN, 240, 280), "41-widget")
+    }
+}
