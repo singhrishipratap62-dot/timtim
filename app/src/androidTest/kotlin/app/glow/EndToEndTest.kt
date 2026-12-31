@@ -86,11 +86,21 @@ class EndToEndTest {
 
     private fun see(text: String, ms: Long = 10_000): UiObject2? = d.wait(Until.findObject(By.textContains(text)), ms)
 
+    /** Scrolls down half a screen at a time until the text shows. Android's own scroller can fly past it. */
+    private fun find(text: String): Boolean {
+        val x = d.displayWidth / 2; val h = d.displayHeight
+        repeat(16) {
+            if (d.hasObject(By.textContains(text))) return true
+            d.swipe(x, h * 7 / 10, x, h * 3 / 10, 40); d.waitForIdle(1_000)
+        }
+        return d.hasObject(By.textContains(text))
+    }
+
     /** Finds text, scrolling down if it is below the fold on a small screen. */
     private fun tap(text: String) {
         var o = see(text, 4_000)
         if (o == null) {
-            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().textContains(text)) }
+            find(text)
             o = see(text, 3_000)
         }
         if (o == null) shot("missing-" + text.filter { it.isLetterOrDigit() })
@@ -235,7 +245,7 @@ class EndToEndTest {
             assertNotNull(see(help))
         }
         tap("Me")
-        assertEquals("the same help on Me", restricts, runCatching { UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().textContains(help)) }.getOrDefault(false))
+        assertEquals("the same help on Me", restricts, find(help))
         if (restricts) shot("52-restricted-help-me")
 
         d.executeShellCommand("appops set ${c.packageName} GET_USAGE_STATS allow")
@@ -382,6 +392,8 @@ class EndToEndTest {
         try {
             d.pressHome(); float()
             Thread.sleep(4_000); assertTrue("it may float while nothing is blocked", floating()); shot("72-floating")
+            val seenAs = inst.getUiAutomation(KEEP_SERVICES).windows.joinToString { "${it.id} type ${it.type} floating ${it.isInPictureInPictureMode} root ${it.root?.packageName}" }
+            android.util.Log.i("EndToEnd", "Windows as a test sees them: $seenAs")
             inst.runOnMainSync { g.store.update { it.copy(closeFloating = false, session = FocusSession(g.device.stamp(), 25 * 60_000L)) }; GuardService.start(c) }
             Thread.sleep(5_000); assertTrue("it stays for someone who did not ask", floating())
             inst.runOnMainSync { g.store.update { it.copy(closeFloating = true) } }
@@ -412,8 +424,7 @@ class EndToEndTest {
             inst.runOnMainSync { g.engine.refresh() }
             open(c.packageName)
             assertNotNull(see("left today", 20_000))
-            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().textContains("Inside your limit on")) }
-            assertNotNull(see("Your week")); assertNotNull(see("less than the week before")); shot("80-week")
+            assertTrue("the week card shows", find("Your week")); assertTrue(find("less than the week before")); assertTrue(find("Inside your limit on")); shot("80-week")
         } finally {
             g.engine.recapDay = usual
             g.history.clear()

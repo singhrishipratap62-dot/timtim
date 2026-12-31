@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -73,7 +72,7 @@ fun Me(s: Settings, snap: Snapshot, openPro: () -> Unit) {
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Title(tr(R.string.strict)); Body(tr(R.string.strict_text)) }
-            Switch(s.strict && s.isPro, { on ->
+            NightSwitch(s.strict && s.isPro, { on ->
                 note = null
                 when {
                     !Plan.strictAvailable(s.isPro) -> openPro()

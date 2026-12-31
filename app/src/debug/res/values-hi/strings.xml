@@ -127,7 +127,7 @@
     <string name="home_start_session">फोकस सेशन शुरू करो</string>
     <string name="streak_none">तुम्हारी स्ट्रीक आज से शुरू</string>
     <string name="streak_days">%1$s दिन की स्ट्रीक</string>
-    <string name="streak_best">अब तक सबसे अच्छी: %1$s। लिमिट के अंदर रहने पर दिन गिना जाता है।</string>
+    <string name="streak_best">अब तक सबसे अच्छी: %1$s दिन। लिमिट के अंदर रहने पर दिन गिना जाता है।</string>
     <string name="day_today">आज</string>
     <string name="day_untracked">गिना नहीं गया</string>
     <string name="day_inside">लिमिट के अंदर</string>

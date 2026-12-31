@@ -113,8 +113,9 @@ class FeedService : AccessibilityService() {
         for (w in floating) {
             val times = asked[w.id] ?: 0
             if (times >= MAX_ASKS) continue
-            val root = w.root ?: continue
-            val pkg = root.packageName?.toString() ?: continue
+            val root = w.root
+            val pkg = root?.packageName?.toString()
+            if (root == null || pkg == null) { Log.i(TAG, "A floating video did not say which app it belongs to"); continue }
             if (!graph.engine.blocks(pkg)) continue
             asked[w.id] = times + 1
             // Android lets accessibility services close these the way a person does by dragging it away

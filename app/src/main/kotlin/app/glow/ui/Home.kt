@@ -110,7 +110,7 @@ fun Home(s: Settings, snap: Snapshot, openLimits: () -> Unit, openFocus: () -> U
         Body(tr(R.string.share_text))
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Body(tr(R.string.share_minutes), Modifier.weight(1f))
-            androidx.compose.material3.Switch(withTime, { withTime = it })
+            NightSwitch(withTime, { withTime = it })
         }
         SoftButton(tr(R.string.share_button)) { scope.launch(Dispatchers.Default) { ShareCard.share(c, snap, s.outfit, withTime) } }
     }

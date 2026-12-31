@@ -13,7 +13,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -83,7 +82,7 @@ fun Focus(s: Settings, snap: Snapshot, openPro: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) { Title(tr(R.string.focus_lock_make)); Body(tr(R.string.focus_lock_price)) }
-            Switch(lock, null)
+            NightSwitch(lock, null)
         }
         if (lock) {
             FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -145,7 +144,7 @@ private fun Windows(s: Settings, snap: Snapshot, openPro: () -> Unit) {
         Card {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Title("${time(w.startMinute)} to ${time(w.endMinute)}", Modifier.weight(1f))
-                Switch(w.enabled, { change(w, w.copy(enabled = it)) })
+                NightSwitch(w.enabled, { change(w, w.copy(enabled = it)) })
             }
             if (i >= Plan.maxWindows(s.isPro)) Body(tr(R.string.hours_need_pro), color = Night.coral)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

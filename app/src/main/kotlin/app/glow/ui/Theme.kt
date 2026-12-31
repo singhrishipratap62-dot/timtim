@@ -13,6 +13,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Typography
@@ -127,3 +129,13 @@ fun clockText(ms: Long): String {
     val s = (ms + 999) / 1000
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
+
+/** Material's own colours leave a switch that is off almost invisible on the night sky. */
+@Composable
+fun NightSwitch(on: Boolean, change: ((Boolean) -> Unit)?) = Switch(
+    on, change,
+    colors = SwitchDefaults.colors(
+        checkedThumbColor = Night.sky, checkedTrackColor = Night.amber,
+        uncheckedThumbColor = Night.muted, uncheckedTrackColor = Night.raised, uncheckedBorderColor = Night.muted,
+    ),
+)
