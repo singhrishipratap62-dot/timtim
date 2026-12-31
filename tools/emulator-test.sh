@@ -12,6 +12,10 @@ trap 'code=$?; [ $code = 0 ] || { say "stopped with $code"; tail -n 25 "$OUT/sdk
 say "getting the system image"
 "$S/sdkmanager" --install "$IMG" emulator platform-tools > "$OUT/sdk.log" < /dev/null
 echo no | "$S/avdmanager" create avd -n t -k "$IMG" --force > /dev/null
+# A real screen of this size. "wm size" would only stretch the default one.
+CFG="$ANDROID_AVD_HOME/t.avd/config.ini"
+sed -i '/^hw\.lcd\./d;/^skin\./d' "$CFG"
+printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\n' "${SIZE%x*}" "${SIZE#*x}" "$DENSITY" >> "$CFG"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 3 > "$OUT/emulator.log" 2>&1 &
 EMU=$!
@@ -23,7 +27,8 @@ for i in $(seq 1 150); do
   sleep 2
 done
 say "started"
-adb shell wm size "$SIZE"; adb shell wm density "$DENSITY"
+adb shell wm size; adb shell wm density
+adb shell wm size | grep -q "$SIZE" || { say "wrong screen size"; exit 1; }
 for x in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $x 0; done
 sleep 15
 PKG=$(grep '^applicationId=' branding.properties | cut -d= -f2).debug
