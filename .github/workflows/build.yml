@@ -24,7 +24,8 @@ jobs:
       - run: ./gradlew --console=plain :core:test :app:assembleDebug :app:assembleDebugAndroidTest
       - run: ./gradlew --console=plain :app:lintDebug :app:bundleRelease
       - if: always()
-        run: cat app/build/reports/lint-results-debug.txt | grep -E ': (Warning|Error):' || true
+        run: |
+          grep -E ': (Warning|Error):' app/build/reports/lint-results-debug.txt || true
       - uses: actions/upload-artifact@v4
         with: { name: test-app, path: app/build/outputs/apk/debug/*.apk }
       - uses: actions/upload-artifact@v4
