@@ -78,7 +78,7 @@ class BreakActivity : ComponentActivity() {
                 breathe > 0 -> Breathe(breathe) { breathe = 0; if (!slow) { g.engine.grantBreak(BreakPolicy.BREAK_MINUTES); openApp(pkg) } }
                 slow -> TypeIt { g.engine.grantBreak(BreakPolicy.SLOW_BREAK_MINUTES); openApp(pkg) }
                 else -> {
-                    Mascot(snap.score, s.outfit, Modifier.fillMaxWidth().height(170.dp))
+                    Mascot(snap.score, s.outfit, Modifier.mascotHeight(170))
                     Text(if (reason == BlockReason.FOCUS_LOCK) "Leave the lock?" else "Take a short break?", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(8.dp))
                     Body(
@@ -164,7 +164,7 @@ private fun Breathe(seconds: Int, done: () -> Unit) {
     }
     val step = (seconds - left) % 8
     Text(if (step < 4) "Saans andar" else "Saans bahar", style = MaterialTheme.typography.headlineMedium)
-    Mascot(if (step < 4) 95 else 65, app.glow.core.Outfit.PLAIN, Modifier.fillMaxWidth().height(240.dp))
+    Mascot(if (step < 4) 95 else 65, app.glow.core.Outfit.PLAIN, Modifier.mascotHeight(240))
     Text("$left", style = MaterialTheme.typography.displayMedium, color = Night.amber)
     Body("Stay on this screen until it reaches zero.")
 }

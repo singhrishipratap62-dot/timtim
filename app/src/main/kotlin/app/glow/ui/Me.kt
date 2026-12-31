@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.glow.BuildConfig
@@ -58,7 +59,7 @@ fun Me(s: Settings, snap: Snapshot, openPro: () -> Unit) {
             pair.forEach { o ->
                 val open = o in mine
                 Card(Modifier.weight(1f), if (s.outfit == o) Night.raised else Night.card, { if (open) g.store.update { it.copy(outfit = o) } else openPro() }) {
-                    Mascot(if (open) 90 else 15, o, Modifier.fillMaxWidth().height(110.dp), animate = false)
+                    Mascot(90, o, Modifier.fillMaxWidth().height(110.dp).alpha(if (open) 1f else 0.45f), animate = false)
                     Title(outfitName(o))
                     Body(if (s.outfit == o) "Wearing it" else if (open) "Tap to wear" else "${o.streakDays} day streak")
                 }

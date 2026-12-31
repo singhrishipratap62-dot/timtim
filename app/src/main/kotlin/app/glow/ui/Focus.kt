@@ -80,7 +80,7 @@ fun Focus(s: Settings, snap: Snapshot, openPro: () -> Unit) {
             Modifier.toggleable(lock, role = Role.Switch) { lock = it; pledge = if (it) Pledge.TWENTY_NINE else null },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) { Title("Make it a focus lock"); Body("Pick a price now. That is what a break will cost you later.") }
+            Column(Modifier.weight(1f).padding(end = 12.dp)) { Title("Make it a focus lock"); Body("Pick a price now. That is what a break will cost you later.") }
             Switch(lock, null)
         }
         if (lock) {
@@ -106,7 +106,7 @@ private fun Running(s: Settings, snap: Snapshot, session: FocusSession) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Title(if (session.isLock) "Focus lock" else "Focus session")
         Text(clockText(left), style = MaterialTheme.typography.displayMedium, color = Night.amber)
-        Mascot(maxOf(snap.score, 60), s.outfit, Modifier.fillMaxWidth().height(250.dp))
+        Mascot(maxOf(snap.score, 60), s.outfit, Modifier.mascotHeight(250))
         Body("Phone neeche, kaam upar. I'll tell you when it's done.", align = TextAlign.Center)
     }
     when {

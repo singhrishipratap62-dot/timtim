@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -39,7 +38,7 @@ fun BlockScreen(
 ) {
     val left = settings.session?.let { s -> everySecond(s) { s.remainingMs(stamp()) } }
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp, 12.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -52,7 +51,7 @@ fun BlockScreen(
             style = MaterialTheme.typography.titleMedium, color = Night.muted, textAlign = TextAlign.Center,
         )
         if (left != null) Text(clockText(left), style = MaterialTheme.typography.displayMedium, color = Night.amber)
-        Mascot(snapshot.score, settings.outfit, Modifier.fillMaxWidth().height(250.dp))
+        Mascot(snapshot.score, settings.outfit, Modifier.mascotHeight(250))
         Text(line, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
         Body("$appName is paused", align = TextAlign.Center)

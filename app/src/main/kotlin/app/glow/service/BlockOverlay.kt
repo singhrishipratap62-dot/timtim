@@ -72,6 +72,8 @@ class BlockOverlay(private val context: Context) {
             windows.addView(view, p)
             root = view
             showing = pkg to reason
+            // Light clock and battery icons, whatever the app underneath asked for
+            if (Build.VERSION.SDK_INT >= 30) view.windowInsetsController?.setSystemBarsAppearance(0, LIGHT_BARS)
             // Most players pause when something else takes the sound, so a Reel does not talk on behind the screen
             audio.requestAudioFocus(quiet)
         } catch (e: RuntimeException) {
@@ -122,5 +124,8 @@ class BlockOverlay(private val context: Context) {
         }
     }
 
-    private companion object { const val RECENT = 12 }
+    private companion object {
+        const val RECENT = 12
+        const val LIGHT_BARS = 8 or 16 // WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS and _NAVIGATION_BARS
+    }
 }

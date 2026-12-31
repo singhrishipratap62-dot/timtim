@@ -149,6 +149,8 @@ class EndToEndTest {
         open(c.packageName); Thread.sleep(1500)
         open(target)
         assertNotNull(see("Focus lock is on", 20_000)); shot("20-lock")
+        val exit = see("I need to get out")
+        assertTrue("the way out shows without scrolling", exit != null && exit.visibleBounds.height() > 20)
         tap("I need to get out"); assertNotNull(see("Leave the lock?")); shot("21-lock-exit")
         tap("Pay ")
         Thread.sleep(8_000)
@@ -192,7 +194,7 @@ class EndToEndTest {
     @Test
     fun e_screens() {
         ready { it.copy(outfit = Outfit.SCARF) }
-        open(c.packageName); Thread.sleep(2500); shot("30-home")
+        open(c.packageName); assertNotNull(see("left today", 20_000)); shot("30-home")
         tap("Limits"); Thread.sleep(1500); shot("31-limits")
         tap("Focus"); tap("Make it a focus lock"); shot("34-lock-setup")
         tap("Me"); shot("32-me")

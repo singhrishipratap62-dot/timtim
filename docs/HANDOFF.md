@@ -19,7 +19,7 @@ Updated with every meaningful commit. `STATE.json` is the short version for mach
 
 ## Known problems
 - Not tested on a real phone yet. Background killing, battery use and cover speed are unknown there (T-10).
-- The "session complete" notification waits for the screen to come on (T-12).
+- With the screen off, the "session complete" notification can come up to about ten minutes late (T-26).
 - A floating (picture-in-picture) video can keep playing over the cover (V2-5).
 - Billing with real products has never run; only the simulated version has (T-13).
 - The Release workflow has never run, because the keys don't exist yet.

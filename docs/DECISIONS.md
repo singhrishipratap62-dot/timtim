@@ -21,3 +21,5 @@ Newest last. To change one, add a new entry that names the old one.
 | D-015 | Repo is public | Owner's choice |
 | D-016 | CI saves screenshots to branches | Any later agent can look at the app without a phone |
 | D-017 | The mascot speaks in the masculine | "Jugnu" is masculine in Hindi; mixed forms read as mistakes |
+| D-018 | On the break screen every way out looks the same, and "Stay focused" is the bright button | Paying or watching an ad should never be the pushed choice |
+| D-019 | No exact-alarm permission | Play keeps it for alarm and calendar apps; the end of a session can wait a few minutes |

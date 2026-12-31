@@ -17,7 +17,7 @@ Where the steps come from: the first is Motorola's own Android 16 help page for 
 - [ ] "Back to focus" goes to the home screen, and the cover does not stay behind.
 - [ ] The slow unlock opens the app for 5 minutes, then the cover returns.
 - [ ] Watch a test ad for a 10 minute break.
-- [ ] Start a 25 minute session, lock the phone, wait, unlock. A notification says it finished, and the glow went up. (Known: it shows when the screen comes on, not while it is off. Task T-12.)
+- [ ] Start a 25 minute session, lock the phone and wait. A notification says it finished within about ten minutes of the end, and the glow went up.
 - [ ] Focus lock: choose ₹10, open a blocked app, buy the pass (simulated). It opens for 15 minutes.
 - [ ] Focus lock: ask for the free exit. It ends after 10 minutes.
 - [ ] A phone call comes in during a block. You can answer it.
