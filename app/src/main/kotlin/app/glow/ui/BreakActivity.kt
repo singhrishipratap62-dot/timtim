@@ -178,7 +178,7 @@ private fun TypeIt(done: () -> Unit) {
     Spacer(Modifier.height(16.dp))
     Card { Title(target) }
     Spacer(Modifier.height(16.dp))
-    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Your sentence") })
+    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Your sentence") }, minLines = 2)
     Spacer(Modifier.height(16.dp))
     BigButton("Open for ${BreakPolicy.SLOW_BREAK_MINUTES} minutes", enabled = clean(text) == clean(target), onClick = done)
 }

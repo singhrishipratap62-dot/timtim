@@ -284,7 +284,7 @@ Details, the main classes and the data flow are in `docs/ARCHITECTURE.md`.
 4. **Production at 20%,** watch crashes and reviews for three days, then 100%.
 5. **Version 2** starts once crash-free sessions hold above 99.5% for two weeks.
 
-**First users:** @rishi.docx reels about building the app, study Telegram and Reddit groups where the rules allow it, and the share card.
+**First users:** short reels about building the app, study Telegram and Reddit groups where the rules allow it, and the share card.
 
 ## 16. Name
 

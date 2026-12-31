@@ -89,8 +89,22 @@ class EndToEndTest {
         }
         if (o == null) shot("missing-" + text.filter { it.isLetterOrDigit() })
         assertNotNull("'$text' should be on screen", o)
-        o!!.click()
+        // A tap on something that is still moving lands beside it
+        var at = o!!.visibleBounds
+        for (i in 1..20) { Thread.sleep(150); val now = o.visibleBounds; if (now == at) break; at = now }
+        o.click()
         d.waitForIdle()
+    }
+
+    /** The break has begun and the other app is really in front, with nothing over it. */
+    private fun assertOpened() {
+        val end = System.currentTimeMillis() + 10_000
+        while (g.store.now.pass == null && System.currentTimeMillis() < end) Thread.sleep(200)
+        assertNotNull("the break starts", g.store.now.pass)
+        assertTrue("$target opens", d.wait(Until.hasObject(By.pkg(target).depth(0)), 15_000))
+        Thread.sleep(5_000)
+        assertNull("no block during a break", d.findObject(By.text("Back to focus")))
+        assertTrue("$target stays open", d.hasObject(By.pkg(target).depth(0)))
     }
 
     private fun ready(change: (Settings) -> Settings = { it }) = inst.runOnMainSync {
@@ -135,8 +149,7 @@ class EndToEndTest {
         val line = app.glow.core.Lines.typingSentences.first { d.hasObject(By.text(it)) }
         d.findObject(By.clazz("android.widget.EditText")).text = line
         tap("Open for 5 minutes")
-        Thread.sleep(8_000)
-        assertNull("no block during a break", d.findObject(By.text("Back to focus"))); shot("16-on-break")
+        assertOpened(); shot("16-on-break")
         inst.runOnMainSync { g.store.update { it.copy(pass = null) } }
         assertNotNull("blocked again when the break ends", see("Back to focus", 20_000))
     }
@@ -153,8 +166,7 @@ class EndToEndTest {
         assertTrue("the way out shows without scrolling", exit != null && exit.visibleBounds.height() > 20)
         tap("I need to get out"); assertNotNull(see("Leave the lock?")); shot("21-lock-exit")
         tap("Pay ")
-        Thread.sleep(8_000)
-        assertNull("paid pass opens the app", d.findObject(By.text("Back to focus")))
+        assertOpened()
         assertTrue(g.store.now.redeemed.size >= 1 && g.store.now.session?.isLock == true)
     }
 
