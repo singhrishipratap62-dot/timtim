@@ -254,4 +254,20 @@ class LinesTest {
             assertEquals(c.last(), Lines.pick(g, s, h, r, 10, recent, -7L))
         }
     }
+
+    @Test fun `budget lines only show when the budget is spent`() {
+        for (r in BlockReason.entries) for (g in Goal.entries) for (st in GlowStage.entries) for (h in listOf(1, 10, 23)) {
+            val c = Lines.candidates(g, st, h, r)
+            assertEquals(r == BlockReason.BUDGET_SPENT, c.any { it.tag == LineTag.BUDGET })
+            assertTrue("at least 6 lines for $r", c.size >= 6)
+        }
+    }
+
+    @Test fun `the mascot always speaks in the masculine`() =
+        Lines.all.forEach { assertTrue(it.text, !Regex("(rahi|gayi|jaungi) ?hoon|jaungi").containsMatchIn(it.text)) }
+
+    @Test fun `the mascot can be drawn in every mood and outfit`() {
+        for (o in Outfit.entries) for (score in 0..100 step 5) for (blink in listOf(false, true))
+            assertTrue(MascotScene.build(score, o, 0.3f, blink).isNotEmpty())
+    }
 }

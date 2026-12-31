@@ -65,7 +65,9 @@ class Engine(private val store: Store, private val history: History, private val
         val today = dayOf(now, zone)
         val tracking = device.hasUsageAccess()
         val active = Plan.activeApps(s.apps, s.isPro)
-        if (tracking && s.onboarded) {
+        // A day with nothing to limit is not a good day or a bad one
+        val judged = tracking && active.isNotEmpty()
+        if (judged && s.onboarded) {
             val first = maxOf(if (s.since > 0) LocalDate.ofEpochDay(s.since) else today, today.minusDays(CATCH_UP_DAYS))
             val stored = history.all().associateBy { it.day }
             // Finish yesterday, and fill in days the app was asleep for (Android keeps events for some days)
@@ -87,7 +89,7 @@ class Engine(private val store: Store, private val history: History, private val
         val start = startOfDayMs(today, zone)
         val perApp = if (tracking) UsageCalculator.foregroundMs(device.events(start - LOOK_BACK_MS, now), start, now) else emptyMap()
         val used = perApp.filterKeys { it in active }.values.sum()
-        if (s.onboarded) history.saveUsage(today, used, s.budgetMinutes, tracking)
+        if (s.onboarded) history.saveUsage(today, used, s.budgetMinutes, judged)
         val days = history.all()
         val row = days.lastOrNull { it.day == today }
         val snap = Snapshot(

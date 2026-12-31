@@ -34,6 +34,8 @@ data class Settings(
     val since: Long = 0,
 ) {
     val ageOrYoung: AgeBand get() = age ?: AgeBand.UNDER_18
+    /** The background service runs only when the person agreed to it and gave it something to guard. */
+    val needsGuard: Boolean get() = onboarded && disclosureAccepted && (apps.isNotEmpty() || session != null)
 }
 
 /**
@@ -69,6 +71,9 @@ class Store(context: Context) {
         }
         state.value = next
     }
+
+    /** Forgets everything except what was paid for, so a used pass can't be used twice. */
+    fun wipe(today: Long) = update { Settings(isPro = it.isPro, redeemed = it.redeemed, since = today) }
 
     private fun lines(key: String) = prefs.getString(key, "").orEmpty().split("\n").filter { it.isNotBlank() }
 

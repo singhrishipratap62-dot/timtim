@@ -89,7 +89,7 @@ class GuardService : Service() {
 
     private suspend fun tick() {
         val g = graph
-        if (!g.store.now.onboarded) return stopSelf()
+        if (!g.store.now.needsGuard) return stopSelf()
         val result = withContext(Dispatchers.Default) {
             runCatching {
                 val done = g.engine.completeSessionIfDue()
@@ -170,10 +170,10 @@ class GuardService : Service() {
 
         fun openApp(c: Context): PendingIntent = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
 
-        /** Starts the guard if it is set up. Call it whenever the app is on screen. */
+        /** Starts the guard if there is something to guard. Call it whenever the app is on screen. */
         fun start(c: Context) {
             val g = c.graph
-            if (!g.store.now.onboarded || !g.device.hasUsageAccess()) return
+            if (!g.store.now.needsGuard || !g.device.hasUsageAccess()) return
             runCatching { ContextCompat.startForegroundService(c, Intent(c, GuardService::class.java)) }
                 .onFailure { Log.w(TAG, "Start refused", it) }
         }

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="night">#10122B</color>
-    <color name="surface">#1B1E42</color>
-    <color name="text">#F4F2FF</color>
     <color name="muted">#AEB2DA</color>
     <color name="amber">#FFC94D</color>
     <style name="Theme.Glow" parent="android:Theme.Material.NoActionBar">

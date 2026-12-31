@@ -19,6 +19,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private fun Root() {
         val s by graph.store.settings.collectAsState()
         val snap by graph.engine.snapshot.collectAsState()
+        LaunchedEffect(s.needsGuard) { if (s.needsGuard) GuardService.start(this@MainActivity) }
         if (!s.onboarded) return Onboarding { GuardService.start(this) }
         var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
         var pro by rememberSaveable { mutableStateOf(false) }

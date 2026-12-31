@@ -140,7 +140,7 @@ fun AccessList(a: AccessState) {
     Switch("Usage access", "Lets me count your time. Find ${BuildConfig.APP_NAME} in the list and allow it.", a.usage, true) { openUsageAccess(c) }
     Switch("Display over other apps", "Lets me show the block screen on top of the app you opened.", a.overlay, true) { openOverlayAccess(c) }
     Switch("Notifications", "Shows time left and tells you when a session is done.", a.notes, false, askNotes)
-    Switch("Unrestricted battery", "Stops the phone from putting me to sleep. Tap App battery usage, then Unrestricted.", a.battery, false) { openAppSettings(c) }
+    Switch("Unrestricted battery", "Stops the phone from putting me to sleep. Open the battery row and choose Unrestricted or Always allow.", a.battery, false) { openAppSettings(c) }
 }
 
 @Composable

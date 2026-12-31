@@ -1,6 +1,6 @@
 package app.glow.core
 
-enum class LineTag { ANY, EXAM, WORK, NIGHT, LOW, LOCK }
+enum class LineTag { ANY, EXAM, WORK, NIGHT, LOW, LOCK, BUDGET }
 
 data class Line(val text: String, val tag: LineTag)
 
@@ -9,6 +9,7 @@ data class Line(val text: String, val tag: LineTag)
  *
  * Tone: a funny friend, never an insult. No line may shame someone for paying, skipping an ad or
  * taking a break, and none may mention looks, family money, marks or caste. "%d" is the glow score.
+ * The mascot is a jugnu and speaks of itself in the masculine ("raha hoon"), always.
  */
 object Lines {
     private fun of(tag: LineTag, vararg t: String) = t.map { Line(it, tag) }
@@ -25,7 +26,6 @@ object Lines {
             "Paani piya aaj? Pehle woh.",
             "Do minute khidki ke bahar dekh lo. Free hai, HD hai.",
             "Scroll baad mein. Pehle woh kaam jo dimaag mein ghoom raha hai.",
-            "Aaj ka budget poora. Kal naya milega.",
             "Tumne khud mujhe yahan khada kiya tha. Main toh bas duty pe hoon.",
             "Notification nahi aayi thi. Check kar liya maine.",
             "Ek lambi saans. Phir decide karte hain.",
@@ -72,8 +72,8 @@ object Lines {
             "Aaj ke liye itna kaafi hai. Good night.",
         ) + of(
             LineTag.LOW,
-            "Sirf %d%% roshni bachi hai. Ek focus session se wapas aa jaungi.",
-            "Thodi dhundhli ho gayi hoon. 25 minute de do?",
+            "Sirf %d%% roshni bachi hai. Ek focus session se wapas aa jaunga.",
+            "Thoda dhundhla ho gaya hoon. 25 minute de do?",
             "Glow %d%%. Low hai, khatam nahi.",
             "Andhera thoda zyada ho gaya. Chalo wapas jalte hain.",
             "Abhi tim ho raha hai, tim-tim nahi. Madad karo.",
@@ -82,16 +82,23 @@ object Lines {
             LineTag.LOCK,
             "Lock tumne lagaya tha. Matlab baat zaroori thi.",
             "Yeh waqt tumne apne liye bachaya tha.",
-            "Thodi der aur. Main ginti rakh rahi hoon.",
+            "Thodi der aur. Main ginti rakh raha hoon.",
             "Lock chal raha hai. Bahar sab theek hai.",
             "Itna door aa gaye ho. Aaram se poora karte hain.",
             "Focus lock on. Duniya wait kar legi.",
+        ) + of(
+            LineTag.BUDGET,
+            "Aaj ka budget poora. Kal naya milega.",
+            "Aaj ka kota khatam. Ab roshni bachate hain.",
+            "Limit tumne chuni thi. Main bas yaad dila raha hoon.",
+            "Itna screen time kaafi tha. Ab thoda real time.",
         )
 
     /** Lines that fit the moment, most specific first, plus the general ones. */
     fun candidates(goal: Goal, stage: GlowStage, hour: Int, reason: BlockReason): List<Line> {
         val tags = buildSet {
             if (reason == BlockReason.FOCUS_LOCK) add(LineTag.LOCK)
+            if (reason == BlockReason.BUDGET_SPENT) add(LineTag.BUDGET)
             if (hour >= 23 || hour < 5) add(LineTag.NIGHT)
             if (stage == GlowStage.DIM || stage == GlowStage.EMBER) add(LineTag.LOW)
             when (goal) {
@@ -116,9 +123,9 @@ object Lines {
 
     /** Typed during the free slow unlock. Calm and true, not a punishment. */
     val typingSentences = listOf(
-        "Main soch samajh kar paanch minute le raha hoon ya le rahi hoon",
+        "Yeh paanch minute maine soch samajh kar chune hain",
         "Paanch minute, phir wapas apne kaam par",
-        "Mujhe pata hai main yeh app kyun khol raha hoon ya rahi hoon",
+        "Mujhe pata hai yeh app abhi kyun kholna hai",
     )
 }
 

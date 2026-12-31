@@ -87,13 +87,13 @@ fun Me(s: Settings, snap: Snapshot, openPro: () -> Unit) {
 
     var confirm by remember { mutableStateOf(false) }
     val lockedNow = snap.rule != null && (s.strict || s.session?.isLock == true)
-    SoftButton("Delete my history", enabled = !lockedNow) { confirm = true }
+    SoftButton("Delete all my data", enabled = !lockedNow) { confirm = true }
     if (confirm) AlertDialog(
         { confirm = false },
-        confirmButton = { TextButton({ g.history.clear(); g.store.update { it.copy(since = LocalDate.now().toEpochDay()) }; g.engine.refresh(); confirm = false }) { Text("Delete", color = Night.coral) } },
+        confirmButton = { TextButton({ confirm = false; g.history.clear(); g.store.wipe(LocalDate.now().toEpochDay()); g.engine.refresh() }) { Text("Delete", color = Night.coral) } },
         dismissButton = { TextButton({ confirm = false }) { Text("Keep it") } },
-        title = { Text("Delete your history?") },
-        text = { Text("Your streak and past days go away for good. Apps, limits and purchases stay.") },
+        title = { Text("Delete everything?") },
+        text = { Text("Your apps, limits, streak and past days go away for good, and you start fresh. Purchases stay with your Google account.") },
         containerColor = Night.card,
     )
     if (BuildConfig.PRIVACY_URL.isNotEmpty()) QuietButton("Privacy policy", Modifier.fillMaxWidth()) { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL))) }
