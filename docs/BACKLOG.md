@@ -8,7 +8,6 @@ Take the first open task whose needs are met. Move finished ones to the bottom w
 |---|---|---|---|
 | T-10 | Week-long test on the moto edge 70 | Every line of `PHONE_TEST.md` is ticked or has a note; each failure is a task here | Owner |
 | T-11 | Fix what T-10 finds | Each failed line passes on the same phone | T-10 |
-| T-12 | Tell the user a session ended while the screen is off | A one-shot `AlarmManager.setAndAllowWhileIdle` at the end time shows the notification within a few minutes, with no exact-alarm permission. Emulator test with the screen off | |
 | T-13 | Real keys | Keys from `OWNER_GUIDE.md` are Actions secrets; a signed bundle from Actions uploads to Play's internal testing; a licence tester buys each product and a pass once | Owner accounts |
 | T-14 | Store pictures | Icon 512, feature graphic 1024×500, 4 or more phone screenshots, all original, in `docs/store/` | |
 | T-15 | Privacy policy online | Brackets filled, checked by a lawyer, on a public page, link in `branding.properties` | Owner |
@@ -31,6 +30,7 @@ Take the first open task whose needs are met. Move finished ones to the bottom w
 
 | Id | Task | Done when |
 |---|---|---|
+| T-26 | On-time session end | A session that ends with the screen off is announced within a minute. Today it can be up to about ten minutes late, because the exact-alarm permission is meant for alarm apps |
 | T-19 | Move to AdMob's Next-Gen SDK | Banner and rewarded test ads show; app size is not larger |
 | T-20 | Plan B if Play refuses the special-use service | Blocking runs from the Accessibility service alone |
 | T-21 | English-only lines | A setting switches every block line; same tests as Hinglish |

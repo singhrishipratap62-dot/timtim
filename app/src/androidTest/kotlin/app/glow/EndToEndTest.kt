@@ -1,5 +1,6 @@
 package app.glow
 
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -12,12 +13,15 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
+import app.glow.core.FocusSession
 import app.glow.core.Outfit
 import app.glow.core.Pledge
 import app.glow.data.Settings
 import app.glow.service.GuardService
+import app.glow.service.SessionAlarm
 import app.glow.share.ShareCard
 import app.glow.ui.MascotCanvas
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -159,6 +163,30 @@ class EndToEndTest {
         val s = g.engine.refresh()
         assertTrue("tracking", s.tracking)
         assertTrue("some time counted, got ${s.usedMs}", s.usedMs >= 8_000)
+    }
+
+    @Test
+    fun f_sessionEndsWithTheScreenOff() {
+        ready()
+        val notes = c.getSystemService(NotificationManager::class.java)
+        notes.cancel(SessionAlarm.NOTE_DONE)
+        val before = g.engine.refresh().sessionsToday
+        d.sleep(); Thread.sleep(2_000)
+        // A 25 minute session with 8 seconds left
+        val now = g.device.stamp()
+        val length = 25 * 60_000L
+        inst.runOnMainSync {
+            g.store.update { it.copy(session = FocusSession(now.copy(wallMs = now.wallMs - length + 8_000, elapsedMs = now.elapsedMs - length + 8_000), length)) }
+            SessionAlarm.set(c)
+        }
+        val end = System.currentTimeMillis() + 90_000
+        while (g.store.now.session != null && System.currentTimeMillis() < end) Thread.sleep(500)
+        assertFalse("the screen stayed off", g.device.screenOn)
+        assertNull("the session ended", g.store.now.session)
+        Thread.sleep(1_500)
+        assertTrue("the person is told", notes.activeNotifications.any { it.id == SessionAlarm.NOTE_DONE })
+        assertEquals(before + 1, g.engine.refresh().sessionsToday)
+        d.wakeUp()
     }
 
     @Test

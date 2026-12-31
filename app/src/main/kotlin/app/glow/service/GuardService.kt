@@ -15,7 +15,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.glow.App
-import app.glow.BuildConfig
 import app.glow.R
 import app.glow.Snapshot
 import app.glow.core.BlockReason
@@ -35,7 +34,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Watches which app is open while the screen is on, and shows the block screen when a rule says so.
- * Sleeps completely while the screen is off.
+ * Sleeps completely while the screen is off; [SessionAlarm] ends a session that runs out in that time.
  */
 class GuardService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -72,6 +71,7 @@ class GuardService : Service() {
             return START_NOT_STICKY
         }
         running = true
+        SessionAlarm.set(this)
         if (graph.device.screenOn) startLoop()
         return START_STICKY
     }
@@ -104,7 +104,7 @@ class GuardService : Service() {
             }.onFailure { Log.w(TAG, "Check failed", it) }.getOrNull()
         } ?: return
         val (done, open, snap) = result
-        if (done) sessionDone(snap)
+        if (done) SessionAlarm.tell(this)
         val (pkg, reason) = open
         if (reason != null && pkg != null && snap.tracking) overlay.show(pkg, reason) else overlay.hide()
         updateOutside(snap)
@@ -139,17 +139,6 @@ class GuardService : Service() {
             .build()
     }
 
-    private fun sessionDone(s: Snapshot) {
-        val n = NotificationCompat.Builder(this, App.CHANNEL_NEWS)
-            .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle("Session complete!")
-            .setContentText("${BuildConfig.MASCOT} is glowing at ${s.score}%. Take a real break.")
-            .setContentIntent(openApp(this))
-            .setAutoCancel(true)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(NOTE_DONE, n)
-    }
-
     override fun onDestroy() {
         running = false
         unregisterReceiver(screen)
@@ -161,7 +150,6 @@ class GuardService : Service() {
     companion object {
         private const val TAG = "Guard"
         private const val NOTE_ID = 1
-        private const val NOTE_DONE = 2
         private const val TICK_MS = 1_000L
 
         /** For the "is it running?" line in the app. Same process, so a plain flag is enough. */
