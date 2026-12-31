@@ -113,7 +113,7 @@ fun Paywall(s: Settings, close: () -> Unit) {
         when (r) { BuyResult.Done -> if (activity.graph.store.now.isPro) close() else message = "No Pro purchase was found on this Google account."; BuyResult.Cancelled -> Unit; is BuyResult.Failed -> message = r.message }
     }
     Page(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Mascot(96, Outfit.ASTRONAUT, Modifier.fillMaxWidth().height(180.dp))
+        Mascot(96, Outfit.ASTRONAUT, Modifier.fillMaxWidth().height(140.dp))
         Text("${BuildConfig.APP_NAME} Pro", style = MaterialTheme.typography.headlineMedium)
         listOf("Limit as many apps as you like", "No ads: breathe for 15 seconds instead", "Strict mode for days you don't trust yourself", "As many focus hours as you need", "Every outfit, right away").forEach { Text("✦  $it", style = MaterialTheme.typography.bodyLarge) }
         if (s.isPro) Card { Title("You already have Pro") }

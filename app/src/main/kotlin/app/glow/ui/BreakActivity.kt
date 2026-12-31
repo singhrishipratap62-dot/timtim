@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,7 +47,7 @@ import kotlinx.coroutines.delay
 class BreakActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         val pkg = intent.getStringExtra(PKG).orEmpty()
         val g = graph
         g.ads.start()
@@ -92,21 +93,21 @@ class BreakActivity : ComponentActivity() {
                     val exitLeft = s.session?.let { x -> everySecond(x) { x.slowExitRemainingMs(g.device.stamp()) } }
                     BreakPolicy.options(reason, s.session, s.isPro, adReady, snap.breaksToday).forEach { o ->
                         when (o) {
-                            is BreakOption.WatchAd -> BigButton("Watch an ad for ${o.minutes} minutes", enabled = !busy) {
+                            is BreakOption.WatchAd -> SoftButton("Watch an ad for ${o.minutes} minutes", enabled = !busy) {
                                 busy = true
                                 g.ads.showRewarded(this@BreakActivity) { earned ->
                                     busy = false
                                     if (earned) { g.engine.grantBreak(o.minutes); openApp(pkg) } else message = "The video did not finish, so no break this time. You can try again."
                                 }
                             }
-                            is BreakOption.Breathe -> BigButton("Breathe ${o.seconds} seconds for ${o.minutes} minutes") { breathe = o.seconds }
+                            is BreakOption.Breathe -> SoftButton("Breathe ${o.seconds} seconds for ${o.minutes} minutes") { breathe = o.seconds }
                             is BreakOption.SlowUnlock -> SoftButton("Free: breathe 1 minute for ${o.minutes} minutes") { slow = true; breathe = o.seconds }
-                            is BreakOption.BuyPass -> BigButton("Pay ${prices[o.pledge.productId] ?: "₹${o.pledge.rupees}"} for ${o.minutes} minutes", enabled = !busy && g.billing.available) {
+                            is BreakOption.BuyPass -> SoftButton("Pay ${prices[o.pledge.productId] ?: "₹${o.pledge.rupees}"} for ${o.minutes} minutes", enabled = !busy && g.billing.available) {
                                 busy = true
                                 g.billing.buy(this@BreakActivity, o.pledge.productId) { r ->
                                     busy = false
                                     when (r) {
-                                        BuyResult.Done -> if (g.engine.redeemPasses(g.billing.passes.value)) openApp(pkg) else message = "Google is still confirming the payment. The break starts on its own once it is through."
+                                        BuyResult.Done -> if (g.engine.redeemPasses(g.billing.passes.value)) openApp(pkg) else message = "Google is still confirming the payment. Your break is safe. Open this screen again once it is through."
                                         BuyResult.Cancelled -> Unit
                                         is BuyResult.Failed -> message = r.message
                                     }
@@ -122,7 +123,9 @@ class BreakActivity : ComponentActivity() {
                     }
                     message?.let { Body(it, color = Night.coral, align = TextAlign.Center) }
                     if (reason == BlockReason.FOCUS_LOCK && g.billing.simulated) Body("Test build: no real money is charged.", align = TextAlign.Center)
-                    QuietButton("Stay focused") { home() }
+                    Spacer(Modifier.height(10.dp))
+                    // Every way out looks the same, so paying is never the pushed choice. Staying is.
+                    BigButton("Stay focused") { home() }
                 }
             }
         }

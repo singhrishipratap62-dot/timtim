@@ -3,6 +3,7 @@ package app.glow
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -58,7 +59,15 @@ class EndToEndTest {
         d.pressHome()
     }
 
-    private fun shot(name: String) { d.waitForIdle(1500); d.takeScreenshot(File(shots, "$name.png")) }
+    private fun shot(name: String) {
+        d.waitForIdle(1500)
+        Thread.sleep(700) // the new screen can still be fading in
+        val f = File(shots, "$name.png")
+        if (d.takeScreenshot(f) && f.length() > 0) return
+        // The Android 8 emulator refuses the normal way, so ask its own screenshot tool
+        ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand("screencap -p")).use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+        assertTrue("No picture of $name", f.length() > 0)
+    }
 
     private fun open(pkg: String) {
         val i = c.packageManager.getLaunchIntentForPackage(pkg)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -91,13 +100,14 @@ class EndToEndTest {
         assertNotNull(see("Namaste")); shot("01-welcome")
         tap("Let's start"); tap("Prepare for an exam"); shot("02-goal")
         tap("Next"); assertNotNull(see("Are you 18")); shot("03-age")
-        tap("Yes, 18"); tap("Next"); shot("04-budget")
-        tap("Next"); shot("05-disclosure")
-        tap("I agree"); shot("06-access")
+        tap("Yes, 18"); tap("Next"); assertNotNull(see("How much is enough")); shot("04-budget")
+        tap("Next"); assertNotNull(see("Before I start watching")); shot("05-disclosure")
+        tap("I agree"); assertNotNull(see("Usage access")); shot("06-access")
         tap("Choose my apps")
         assertNotNull("home opens", see("Choose apps to limit")); shot("07-home-empty")
         assertTrue(g.store.now.onboarded && g.store.now.disclosureAccepted)
-        tap("Choose apps to limit"); assertNotNull(see("Your daily limit")); shot("08-limits")
+        tap("Choose apps to limit"); assertNotNull(see("Your daily limit"))
+        assertTrue("the app list loads", d.wait(Until.gone(By.textStartsWith("Looking at your apps")), 15_000)); shot("08-limits")
     }
 
     @Test
@@ -156,6 +166,7 @@ class EndToEndTest {
         ready { it.copy(outfit = Outfit.SCARF) }
         open(c.packageName); Thread.sleep(2500); shot("30-home")
         tap("Limits"); Thread.sleep(1500); shot("31-limits")
+        tap("Focus"); tap("Make it a focus lock"); shot("34-lock-setup")
         tap("Me"); shot("32-me")
         tap("Get Pro"); assertNotNull(see("a year")); shot("33-pro")
         tap("Continue"); Thread.sleep(2500)

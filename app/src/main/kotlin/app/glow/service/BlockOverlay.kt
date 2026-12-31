@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.PixelFormat
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.Build
 import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -61,6 +62,11 @@ class BlockOverlay(private val context: Context) {
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.OPAQUE,
         )
+        // Cover the strips behind the clock and the navigation bar too; the screen keeps its own content clear of them
+        if (Build.VERSION.SDK_INT >= 30) {
+            p.fitInsetsTypes = 0
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
         try {
             view.start()
             windows.addView(view, p)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -83,6 +84,12 @@ fun Card(modifier: Modifier = Modifier, color: Color = Night.card, onClick: (() 
     if (onClick == null) Surface(modifier.fillMaxWidth(), shape, color, Night.text, content = body)
     else Surface(onClick, modifier.fillMaxWidth(), true, shape, color, Night.text, content = body)
 }
+
+/** A plain progress bar. The library's own end dot is left out, because it reads as a mark that means something. */
+@Composable
+fun Bar(part: Float, modifier: Modifier = Modifier, color: Color = Night.amber) = LinearProgressIndicator(
+    { part.coerceIn(0f, 1f) }, modifier.fillMaxWidth(), color = color, trackColor = Night.raised, gapSize = 0.dp, drawStopIndicator = {},
+)
 
 @Composable
 fun Title(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = MaterialTheme.typography.titleMedium)

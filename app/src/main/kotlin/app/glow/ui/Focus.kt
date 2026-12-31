@@ -2,6 +2,7 @@ package app.glow.ui
 
 import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -25,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -74,9 +76,12 @@ fun Focus(s: Settings, snap: Snapshot, openPro: () -> Unit) {
         Body("Your chosen apps stay shut until it ends. Finishing adds ${GlowEngine.PER_SESSION}% glow, up to ${GlowEngine.MAX_SESSION_BONUS}% a day.")
     }
     if (canLock) Card {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.toggleable(lock, role = Role.Switch) { lock = it; pledge = if (it) Pledge.TWENTY_NINE else null },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Column(Modifier.weight(1f)) { Title("Make it a focus lock"); Body("Pick a price now. That is what a break will cost you later.") }
-            Switch(lock, { lock = it; pledge = if (it) Pledge.TWENTY_NINE else null })
+            Switch(lock, null)
         }
         if (lock) {
             FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

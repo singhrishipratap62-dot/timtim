@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,12 +34,12 @@ import app.glow.service.GuardService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-enum class Tab(val label: String, val sign: String) { HOME("Home", "✦"), APPS("Limits", "◐"), FOCUS("Focus", "◉"), ME("Me", "☺") }
+enum class Tab(val label: String) { HOME("Home"), APPS("Limits"), FOCUS("Focus"), ME("Me") }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent { GlowTheme { Root() } }
     }
 
@@ -68,7 +69,7 @@ class MainActivity : ComponentActivity() {
                     Tab.entries.forEach { t ->
                         NavigationBarItem(
                             selected = tab == t, onClick = { tab = t },
-                            icon = { Text(t.sign, style = MaterialTheme.typography.titleMedium) }, label = { Text(t.label) },
+                            icon = { TabIcon(t) }, label = { Text(t.label) },
                             colors = NavigationBarItemDefaults.colors(selectedIconColor = Night.sky, selectedTextColor = Night.amber, indicatorColor = Night.amber, unselectedIconColor = Night.muted, unselectedTextColor = Night.muted),
                         )
                     }

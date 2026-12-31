@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,10 +71,7 @@ fun Home(s: Settings, snap: Snapshot, openLimits: () -> Unit, openFocus: () -> U
         Card(onClick = openLimits) {
             val left = (s.budgetMinutes - snap.usedMinutes).coerceAtLeast(0)
             Title(if (left == 0) "Today's limit is used up" else "${minutesText(left)} left today")
-            LinearProgressIndicator(
-                { (snap.usedMinutes.toFloat() / s.budgetMinutes).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                color = if (left == 0) Night.coral else Night.mint, trackColor = Night.raised,
-            )
+            Bar(snap.usedMinutes.toFloat() / s.budgetMinutes, Modifier.padding(vertical = 10.dp), if (left == 0) Night.coral else Night.mint)
             Body("${minutesText(snap.usedMinutes)} of ${minutesText(s.budgetMinutes)} used")
             val active = Plan.activeApps(s.apps, s.isPro)
             snap.perApp.filterKeys { it in active }.filterValues { it >= 60_000 }.entries.sortedByDescending { it.value }.take(4).forEach { (pkg, ms) ->

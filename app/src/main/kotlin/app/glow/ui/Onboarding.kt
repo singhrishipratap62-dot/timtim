@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -50,7 +49,7 @@ fun Onboarding(done: () -> Unit) {
     val access = rememberAccess()
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
-        if (step > 0) LinearProgressIndicator({ step / LAST.toFloat() }, Modifier.fillMaxWidth(), color = Night.amber, trackColor = Night.raised)
+        if (step > 0) Bar(step / LAST.toFloat())
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 20.dp), Arrangement.spacedBy(14.dp)) {
             when (step) {
                 0 -> {
@@ -128,7 +127,6 @@ fun BudgetPicker(minutes: Int, set: (Int) -> Unit) = Card {
     Slider(
         minutes.toFloat(), { set(Budget.clamp(it.toInt())) },
         valueRange = Budget.MIN_MINUTES.toFloat()..Budget.MAX_MINUTES.toFloat(),
-        steps = (Budget.MAX_MINUTES - Budget.MIN_MINUTES) / Budget.STEP_MINUTES - 1,
     )
     Body("a day, from ${minutesText(Budget.MIN_MINUTES)} to ${minutesText(Budget.MAX_MINUTES)}")
 }
