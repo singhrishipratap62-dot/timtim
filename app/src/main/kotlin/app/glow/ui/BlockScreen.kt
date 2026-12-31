@@ -3,10 +3,12 @@ package app.glow.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.glow.Snapshot
@@ -31,6 +37,24 @@ fun <T> everySecond(key: Any?, read: () -> T): T {
     return v
 }
 
+/**
+ * Android colours the clock and battery icons for the app underneath, and a window drawn over it cannot change that.
+ * So the strip behind them gets a middle tone on which dark and light icons can both be read.
+ */
+@Composable
+private fun Modifier.clockGlow(): Modifier {
+    val density = LocalDensity.current
+    val strip = WindowInsets.statusBars.getTop(density).toFloat()
+    val end = strip + with(density) { 40.dp.toPx() }
+    if (strip == 0f) return this
+    return drawBehind {
+        drawRect(
+            Brush.verticalGradient(0f to Night.dusk, strip / end to Night.dusk, 1f to Night.sky, startY = 0f, endY = end),
+            size = Size(size.width, end),
+        )
+    }
+}
+
 @Composable
 fun BlockScreen(
     appName: String, reason: BlockReason, snapshot: Snapshot, settings: Settings, line: String,
@@ -38,7 +62,7 @@ fun BlockScreen(
 ) {
     val left = settings.session?.let { s -> everySecond(s) { s.remainingMs(stamp()) } }
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp, 12.dp),
+        Modifier.fillMaxSize().clockGlow().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp, 12.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

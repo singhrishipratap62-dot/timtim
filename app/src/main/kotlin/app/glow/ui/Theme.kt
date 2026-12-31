@@ -30,6 +30,7 @@ object Night {
     val sky = Color(0xFF10122B)
     val card = Color(0xFF1B1E42)
     val raised = Color(0xFF282C5C)
+    val dusk = Color(0xFF7278C4)
     val text = Color(0xFFF4F2FF)
     val muted = Color(0xFFAEB2DA)
     val amber = Color(0xFFFFC94D)

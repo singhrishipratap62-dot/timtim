@@ -23,3 +23,4 @@ Newest last. To change one, add a new entry that names the old one.
 | D-017 | The mascot speaks in the masculine | "Jugnu" is masculine in Hindi; mixed forms read as mistakes |
 | D-018 | On the break screen every way out looks the same, and "Stay focused" is the bright button | Paying or watching an ad should never be the pushed choice |
 | D-019 | No exact-alarm permission | Play keeps it for alarm and calendar apps; the end of a session can wait a few minutes |
+| D-020 | A middle tone behind the clock on the block screen | Android colours those icons for the app underneath, so they can come out dark or light |
