@@ -90,6 +90,7 @@ These are starting targets, not forecasts. There is no analytics SDK in v1, so t
 - **R-ONB-6** The access screen lists three rows with live state: usage access, display over other apps, notifications (optional). Each opens the right settings page and turns to "On" when the user returns.
 - **R-ONB-7** Permissions can be skipped and finished later. Home then shows a plain "Tracking is off" card with one button.
 - **R-ONB-8** No paywall during onboarding.
+- **R-ONB-9** On Android 13 or newer, when the app didn't come from the Play Store and the person returns from Android's access page with the access still off, show how to allow restricted settings, with a button to the app's info page. Same note on Home and Me.
 
 ### 7.2 Choosing apps
 

@@ -5,7 +5,7 @@ A virtual phone cannot show how a real one treats an app in the background. Give
 ## Set up
 - [ ] Install the test app from the newest green build under Actions (artifact **test-app**).
 - [ ] Turn on usage access, display over other apps and notifications when the app asks.
-      If Android says "restricted setting": open the app's info page, tap the three dots, tap **Allow restricted settings**, and try again.
+      If Android says "restricted setting": open the app's info page, tap the three dots, tap **Allow restricted settings**, and try again. From 0.1.1 the app shows these steps itself when you come back with the access still off.
 - [ ] **Battery:** Settings > Battery > Manage background apps > Background use > find Timtim > **Always allow**.
 - [ ] If your phone does not have that page: long-press the Timtim icon > App info > App battery usage > **Unrestricted**.
 

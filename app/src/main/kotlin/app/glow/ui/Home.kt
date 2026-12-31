@@ -60,6 +60,7 @@ fun Home(s: Settings, snap: Snapshot, openLimits: () -> Unit, openFocus: () -> U
             if (!access.overlay) SoftButton("Turn on display over apps") { openOverlayAccess(c) }
         }
     }
+    if (access.showRestrictedHelp) RestrictedHelp()
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Mascot(snap.score, s.outfit, Modifier.fillMaxWidth().height(230.dp))
         Text("${snap.score}%", style = MaterialTheme.typography.displayMedium, color = Night.amber)

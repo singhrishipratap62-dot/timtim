@@ -18,17 +18,29 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import app.glow.core.RestrictedSettings
 import app.glow.graph
 
-data class AccessState(val usage: Boolean, val overlay: Boolean, val notes: Boolean, val battery: Boolean) {
+data class AccessState(val usage: Boolean, val overlay: Boolean, val notes: Boolean, val battery: Boolean, val showRestrictedHelp: Boolean) {
     val essentials get() = usage && overlay
 }
+
+/** Set when we send the person to one of Android's two access pages. Kept for as long as the app runs. */
+private var sentToSettings = false
 
 /** Re-read every time the person comes back from Android's settings. */
 @Composable
 fun rememberAccess(): AccessState {
     val c = LocalContext.current
-    fun read() = AccessState(c.graph.device.hasUsageAccess(), c.graph.device.canDrawOver(), NotificationManagerCompat.from(c).areNotificationsEnabled(), c.graph.device.ignoresBatteryLimits())
+    fun read(): AccessState {
+        val device = c.graph.device
+        val usage = device.hasUsageAccess()
+        val overlay = device.canDrawOver()
+        return AccessState(
+            usage, overlay, NotificationManagerCompat.from(c).areNotificationsEnabled(), device.ignoresBatteryLimits(),
+            RestrictedSettings.showHelp(Build.VERSION.SDK_INT, device.installer(), sentToSettings, usage && overlay),
+        )
+    }
     var a by remember { mutableStateOf(read()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { a = read() }
     return a
@@ -39,8 +51,13 @@ private fun Context.open(vararg tries: Intent) {
     Toast.makeText(this, "Please open Android Settings and search for it there", Toast.LENGTH_LONG).show()
 }
 
-fun openUsageAccess(c: Context) = c.open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${c.packageName}")), Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-fun openOverlayAccess(c: Context) = c.open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}")), Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+private fun Context.openAccess(vararg tries: Intent) {
+    sentToSettings = true
+    open(*tries)
+}
+
+fun openUsageAccess(c: Context) = c.openAccess(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${c.packageName}")), Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+fun openOverlayAccess(c: Context) = c.openAccess(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}")), Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
 
 /** The app's own settings page: the person sets battery use to "Unrestricted" there. We never ask to be exempt with a pop-up. */
 fun openAppSettings(c: Context) = c.open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))

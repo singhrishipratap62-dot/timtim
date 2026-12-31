@@ -1,12 +1,12 @@
 {
   "updated": "2026-12-31",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "summary": "Version 1 is built and passes on virtual phones. It has not been on a real phone or on Play.",
   "verified": {
     "core_rules": "unit tests pass in CI",
     "build_lint_release_bundle": "pass in CI",
-    "virtual_phones": "pass in CI on Android 16 (1080x2400) and Android 8 (480x854): 6 end-to-end tests each, screenshots looked at",
-    "real_phone": "not tested",
+    "virtual_phones": "pass in CI on Android 16 (1080x2400) and Android 8 (480x854): 7 end-to-end tests each, screenshots looked at",
+    "real_phone": "0.1.0 installs on the owner's phone; stopped at usage access by Android's restricted setting, help added in 0.1.1; the rest is not tested",
     "real_purchases_and_ads": "not tested, needs owner accounts"
   },
   "done": [
@@ -29,7 +29,8 @@
     "test ads and simulated purchases",
     "Play drafts",
     "store icon and banner",
-    "store phone pictures"
+    "store phone pictures",
+    "restricted setting help"
   ],
   "in_progress": [],
   "blocked": [

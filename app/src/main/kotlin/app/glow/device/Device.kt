@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
@@ -40,6 +41,12 @@ class Device(private val context: Context) {
     }
 
     fun canDrawOver(): Boolean = Settings.canDrawOverlays(context)
+
+    /** Which app installed us: the Play Store, a browser, a file manager, or null when Android doesn't know. */
+    fun installer(): String? = runCatching {
+        if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(context.packageName).installingPackageName
+        else @Suppress("DEPRECATION") pm.getInstallerPackageName(context.packageName)
+    }.getOrNull()
 
     fun ignoresBatteryLimits(): Boolean = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 

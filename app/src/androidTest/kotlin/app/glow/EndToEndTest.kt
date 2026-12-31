@@ -16,6 +16,7 @@ import androidx.test.uiautomator.Until
 import app.glow.core.FocusSession
 import app.glow.core.Outfit
 import app.glow.core.Pledge
+import app.glow.core.RestrictedSettings
 import app.glow.data.Settings
 import app.glow.service.GuardService
 import app.glow.service.SessionAlarm
@@ -201,6 +202,40 @@ class EndToEndTest {
         assertTrue("the person is told", notes.activeNotifications.any { it.id == SessionAlarm.NOTE_DONE })
         assertEquals(before + 1, g.engine.refresh().sessionsToday)
         d.wakeUp()
+    }
+
+    /** What someone meets when Android greys out the switch for an app from outside the Play Store. */
+    @Test
+    fun g_helpWhenTheSwitchIsGreyedOut() {
+        ready { it }
+        val restricts = android.os.Build.VERSION.SDK_INT >= RestrictedSettings.FIRST_SDK
+        val help = "Was the switch greyed out?"
+        d.executeShellCommand("appops set ${c.packageName} GET_USAGE_STATS ignore")
+        open(c.packageName)
+        assertNotNull(see("Turn on usage access"))
+        assertNull("no help before they tried", see(help, 1_500))
+
+        tap("Turn on usage access")
+        assertTrue("Android's settings open", d.wait(Until.hasObject(By.pkg("com.android.settings")), 10_000))
+        d.pressBack()
+        assertNotNull("back in the app", see("Turn on usage access"))
+        assertEquals("help after coming back with it still off", restricts, see(help, 5_000) != null)
+        if (restricts) {
+            shot("50-restricted-help")
+            tap("Open the info page")
+            assertTrue("our info page opens", d.wait(Until.hasObject(By.pkg("com.android.settings").textContains(c.graph.device.label(c.packageName))), 10_000))
+            shot("51-info-page")
+            d.pressBack()
+            assertNotNull(see(help))
+        }
+        tap("Me")
+        assertEquals("the same help on Me", restricts, runCatching { UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().textContains(help)) }.getOrDefault(false))
+        if (restricts) shot("52-restricted-help-me")
+
+        d.executeShellCommand("appops set ${c.packageName} GET_USAGE_STATS allow")
+        open(c.packageName)
+        assertNotNull(see("Limits"))
+        assertNull("gone once the access is on", see(help, 1_500))
     }
 
     @Test

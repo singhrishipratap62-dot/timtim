@@ -135,10 +135,28 @@ fun BudgetPicker(minutes: Int, set: (Int) -> Unit) = Card {
 fun AccessList(a: AccessState) {
     val c = LocalContext.current
     val askNotes = rememberNotificationAsk()
+    if (a.showRestrictedHelp) RestrictedHelp()
     Switch("Usage access", "Lets me count your time. Find ${BuildConfig.APP_NAME} in the list and allow it.", a.usage, true) { openUsageAccess(c) }
     Switch("Display over other apps", "Lets me show the block screen on top of the app you opened.", a.overlay, true) { openOverlayAccess(c) }
     Switch("Notifications", "Shows time left and tells you when a session is done.", a.notes, false, askNotes)
     Switch("Unrestricted battery", "Stops the phone from putting me to sleep. Open the battery row and choose Unrestricted or Always allow.", a.battery, false) { openAppSettings(c) }
+}
+
+/** Shown after a visit to Android's settings that left the access off. See [app.glow.core.RestrictedSettings]. */
+@Composable
+fun RestrictedHelp() {
+    val c = LocalContext.current
+    Card(color = Night.raised) {
+        Title("Was the switch greyed out?")
+        Body("Android does that to apps that didn't come from the Play Store. To allow it:")
+        Column(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(6.dp)) {
+            Body("1. Open ${BuildConfig.APP_NAME}'s info page with the button below.", color = Night.text)
+            Body("2. Tap the three dots at the top, then \"Allow restricted settings\".", color = Night.text)
+            Body("3. Come back here and turn the access on.", color = Night.text)
+        }
+        SoftButton("Open the info page") { openAppSettings(c) }
+        Body("No three dots? Try to turn the access on first, then look again.", Modifier.padding(top = 10.dp))
+    }
 }
 
 @Composable

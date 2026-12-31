@@ -266,6 +266,16 @@ class LinesTest {
     @Test fun `the mascot always speaks in the masculine`() =
         Lines.all.forEach { assertTrue(it.text, !Regex("(rahi|gayi|jaungi) ?hoon|jaungi").containsMatchIn(it.text)) }
 
+    @Test fun `help for greyed out switches shows only when it can be the cause`() {
+        fun help(sdk: Int = 36, installer: String? = "com.android.chrome", back: Boolean = true, on: Boolean = false) =
+            RestrictedSettings.showHelp(sdk, installer, back, on)
+        assertTrue(help()); assertTrue(help(sdk = 33)); assertTrue(help(installer = null))
+        assertFalse("older Android has no such block", help(sdk = 32))
+        assertFalse("Play installs are never blocked", help(installer = "com.android.vending"))
+        assertFalse("not before they tried", help(back = false))
+        assertFalse("not once it is on", help(on = true))
+    }
+
     @Test fun `the mascot can be drawn in every mood and outfit`() {
         for (o in Outfit.entries) for (score in 0..100 step 5) for (blink in listOf(false, true))
             assertTrue(MascotScene.build(score, o, 0.3f, blink).isNotEmpty())
