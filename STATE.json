@@ -1,13 +1,14 @@
 {
   "updated": "2026-12-31",
-  "version": "0.1.1",
-  "summary": "Version 1 is built and passes on virtual phones. It has not been on a real phone or on Play.",
+  "version": "0.2.0",
+  "summary": "Version 1 plus blocking only Reels and Shorts. Passes on virtual phones, including Shorts in the real YouTube app. Reels has not met the real Instagram.",
   "verified": {
     "core_rules": "unit tests pass in CI",
     "build_lint_release_bundle": "pass in CI",
-    "virtual_phones": "pass in CI on Android 16 (1080x2400) and Android 8 (480x854): 7 end-to-end tests each, screenshots looked at",
+    "virtual_phones": "pass in CI on Android 16 and Android 8: 9 end-to-end tests each at 1335131, screenshots looked at",
     "real_phone": "0.1.0 installs on the owner's phone; stopped at usage access by Android's restricted setting, help added in 0.1.1; the rest is not tested",
-    "real_purchases_and_ads": "not tested, needs owner accounts"
+    "real_purchases_and_ads": "not tested, needs owner accounts",
+    "feed_rules": "YouTube 20.10.41 real app on a virtual phone; Instagram, Snapchat and Facebook not against real apps (docs/FEED_RULES.md)"
   },
   "done": [
     "PRD",
@@ -30,9 +31,18 @@
     "Play drafts",
     "store icon and banner",
     "store phone pictures",
-    "restricted setting help"
+    "restricted setting help",
+    "block only Reels, Shorts, Spotlight and Facebook Reels"
   ],
-  "in_progress": [],
+  "in_progress": [
+    "V2-5 floating video",
+    "V2-6 Play declaration",
+    "T-26",
+    "T-21",
+    "T-22",
+    "T-23",
+    "T-24"
+  ],
   "blocked": [
     {
       "task": "T-10",
@@ -43,7 +53,12 @@
       "task": "T-13",
       "by": "owner",
       "why": "Play, AdMob and RevenueCat accounts and keys"
+    },
+    {
+      "task": "V2-2b",
+      "by": "owner",
+      "why": "Needs a phone signed in to Instagram, Snapchat and Facebook"
     }
   ],
-  "next": "T-10 and T-13 wait for the owner. Without them, an agent can start V2-1 (docs/BACKLOG.md): blocking only Reels and Shorts."
+  "next": "The items under in_progress, in that order (docs/BACKLOG.md). T-10, T-13 and V2-2b wait for the owner."
 }

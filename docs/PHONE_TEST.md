@@ -23,6 +23,19 @@ Where the steps come from: the first is Motorola's own Android 16 help page for 
 - [ ] A phone call comes in during a block. You can answer it.
 - [ ] A UPI payment works during a block.
 
+## Version 0.2.0: only Reels and Shorts
+Limits tab > **Block only Reels and Shorts**. Read the notice, agree, switch on the apps, then turn Timtim on in Android's accessibility settings. If that switch is greyed out, the page shows the same "restricted settings" steps as before.
+- [ ] Instagram: tap the Reels tab. It is covered within about a second, and the tab bar still works.
+- [ ] Instagram: messages, search, stories and posting stay open.
+- [ ] Instagram: open a Reel from the home feed and one from search. Both are covered.
+- [ ] YouTube: tap Shorts. Covered. Search and long videos stay open, also in full screen.
+- [ ] "Back to Instagram" and the phone's own Back both leave the feed.
+- [ ] The sound stops when the cover comes up.
+- [ ] "I need a short break" opens Reels for the time you chose, then the cover returns.
+- [ ] After a day: did it ever cover something it should not?
+
+If Reels stays open, please note the Instagram version (App info, bottom).
+
 ## Awkward cases
 - [ ] Start a YouTube video in a small floating window, then block YouTube. (Known: it can keep playing.)
 - [ ] Two apps on split screen.

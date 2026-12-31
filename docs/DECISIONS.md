@@ -25,3 +25,7 @@ Newest last. To change one, add a new entry that names the old one.
 | D-019 | No exact-alarm permission | Play keeps it for alarm and calendar apps; the end of a session can wait a few minutes |
 | D-020 | A middle tone behind the clock on the block screen | Android colours those icons for the app underneath, so they can come out dark or light |
 | D-021 | A help note for "Controlled by restricted setting", shown only after a visit to Android's settings that left the access off, and only on Android 13 or newer when the app didn't come from the Play Store | It stopped the owner on the first real phone. Android doesn't tell an app that its switch was greyed out, so this is the closest we can detect |
+| D-022 | Blocking only Reels and Shorts is free for everyone | It is the thing people come for, and the accessibility access is a big ask. Pro stays about more apps and more schedules |
+| D-023 | The feed cover ends above the app's tab bar and does not take the Back button | Someone who came for a message can go straight to it. A cover over everything would be whole-app blocking again |
+| D-024 | When a rule stops matching, leave the feed open and say so once | Covering the wrong thing in someone's messages is worse than missing a Reel |
+| D-025 | The accessibility service gets events only from the apps switched on, and looks only at windows those apps announced | The least it can do and still work, and easy to explain to Google and to people |

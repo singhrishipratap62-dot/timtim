@@ -18,10 +18,7 @@ Take the first open task whose needs are met. Move finished ones to the bottom w
 
 | Id | Task | Done when |
 |---|---|---|
-| V2-1 | Accessibility service, off by default, with its own disclosure and consent | Turning it on needs a tap on "I agree" first; whole-app blocking works with it off |
-| V2-2 | Screen rules for YouTube Shorts and Instagram Reels | Shorts and Reels are covered within 1 second; search, messages and long videos stay open; tested on the current version of each app and the version is written down |
-| V2-3 | Rules for Facebook Reels and Snapchat Spotlight | Same as V2-2 |
-| V2-4 | Rule files with a version, and a safe fallback | When a rule stops matching, nothing is blocked and the user sees one notice |
+| V2-2b | Check the Instagram, Snapchat and Facebook rules in the real apps | Each version written down in `FEED_RULES.md`. Needs a phone with accounts, so the owner's phone test |
 | V2-5 | Close the picture-in-picture gap | A floating video of a blocked app is covered or closed |
 | V2-6 | Play declaration | Reason text, video and updated privacy policy ready for the owner to submit |
 
@@ -44,3 +41,7 @@ Take the first open task whose needs are met. Move finished ones to the bottom w
 |---|---|---|
 | T-14 | Store pictures: icon, banner and five phone pictures in `docs/store/` | Made from the screens of the build at `19d1de3` |
 | T-27 | Help note when Android greys out the access switches | `RestrictedSettings.kt`, a rule test and the end-to-end test `g_helpWhenTheSwitchIsGreyedOut` |
+| V2-1 | Accessibility service, off by default, with its own notice and consent | `FeedsPage.kt`, `FeedService.kt`, end-to-end test `h_onlyTheShortVideosAreCovered` |
+| V2-2 | YouTube Shorts and Instagram Reels rules | Shorts covered in the real YouTube 20.10.41 (`i_realYouTubeIfItIsHere`). Reels only checked against its rule file, see V2-2b |
+| V2-3 | Facebook Reels and Snapchat Spotlight rules | Rule files and core tests only, see V2-2b |
+| V2-4 | Versioned rule files and a safe fallback | `FeedsTest`, and the "renamed" part of test h: nothing covered, one notice |
