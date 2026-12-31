@@ -33,15 +33,36 @@ fun draw(g: Graphics2D, shapes: List<Shape>) {
     }
 }
 
+fun canvas(w: Int, h: Int, body: (Graphics2D) -> Unit) = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB).also {
+    val g = it.createGraphics()
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+    g.color = Color(0x10122B); g.fillRect(0, 0, w, h)
+    body(g)
+}
+
+fun Graphics2D.mascot(x: Double, y: Double, z: Double, score: Int, o: Outfit) {
+    val t = transform; translate(x, y); scale(z, z); draw(this, MascotScene.build(score, o, .1f)); transform = t
+}
+
+/** Usage: sheet <file.png>, or store <folder> for the Play Store icon and banner. */
 fun main(args: Array<String>) {
+    if (args[0] == "store") {
+        val dir = File(args[1])
+        ImageIO.write(canvas(512, 512) { it.mascot(256 - 60 * 3.4, 18.0, 3.4, 96, Outfit.PLAIN) }, "png", File(dir, "icon-512.png"))
+        ImageIO.write(canvas(1024, 500) { g ->
+            // Small far-off lights, same every time
+            val r = java.util.Random(7)
+            repeat(46) { g.paint = rgba(0xFFD98A, .12f + r.nextFloat() * .4f); val d = 1.5 + r.nextDouble() * 3; g.fill(Ellipse2D.Double(r.nextDouble() * 1024, r.nextDouble() * 500, d, d)) }
+            g.mascot(600.0, 12.0, 3.4, 96, Outfit.SCARF)
+            g.color = Color(0xFFC94D); g.font = Font(Font.SANS_SERIF, Font.BOLD, 104); g.drawString("Timtim", 68, 236)
+            g.color = Color(0xF4F3FF); g.font = Font(Font.SANS_SERIF, Font.PLAIN, 38); g.drawString("Scroll less. Glow more.", 72, 306)
+        }, "png", File(dir, "banner-1024x500.png"))
+        return
+    }
     val scores = listOf(95, 70, 50, 30, 8); val z = 2.0
     val w = (MascotScene.WIDTH * z).toInt(); val h = (MascotScene.HEIGHT * z).toInt()
-    val img = BufferedImage(w * 5, h * 4, BufferedImage.TYPE_INT_RGB)
-    val g = img.createGraphics()
-    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-    g.color = Color(0x10122B); g.fillRect(0, 0, img.width, img.height)
-    Outfit.entries.forEachIndexed { r, o -> scores.forEachIndexed { c, s ->
-        val t = g.transform; g.translate(c * w, r * h); g.scale(z, z); draw(g, MascotScene.build(s, o, .1f)); g.transform = t
-    } }
-    ImageIO.write(img, "png", File(args[0]))
+    ImageIO.write(canvas(w * 5, h * 4) { g ->
+        Outfit.entries.forEachIndexed { r, o -> scores.forEachIndexed { c, s -> g.mascot((c * w).toDouble(), (r * h).toDouble(), z, s, o) } }
+    }, "png", File(args[1]))
 }
