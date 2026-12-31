@@ -23,6 +23,8 @@ jobs:
         with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
       - run: ./gradlew --console=plain :core:test :app:assembleDebug :app:assembleDebugAndroidTest
       - run: ./gradlew --console=plain :app:lintDebug :app:bundleRelease
+      - if: always()
+        run: cat app/build/reports/lint-results-debug.txt | grep -E ': (Warning|Error):' || true
       - uses: actions/upload-artifact@v4
         with: { name: test-app, path: app/build/outputs/apk/debug/*.apk }
       - uses: actions/upload-artifact@v4
@@ -32,6 +34,8 @@ jobs:
         with: { name: reports, path: '**/build/reports', retention-days: 7 }
   phone:
     needs: build
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -49,3 +53,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'phone-${{ matrix.api }}', path: out }
+      # Screenshots go to the ci-shots branch, so anyone (and any coding agent) can look at them
+      - if: always() && github.event_name == 'push' && hashFiles('out/shots/*.png') != ''
+        run: |
+          cp out/result.txt out/shots/ || true
+          cd out/shots && git init -q -b "ci-shots-${{ matrix.api }}" && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screenshots from ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD

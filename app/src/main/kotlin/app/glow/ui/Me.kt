@@ -102,7 +102,7 @@ fun Me(s: Settings, snap: Snapshot, openPro: () -> Unit) {
 
 @Composable
 fun Paywall(s: Settings, close: () -> Unit) {
-    val activity = LocalContext.current as android.app.Activity
+    val activity = androidx.activity.compose.LocalActivity.current ?: return
     val billing = activity.graph.billing
     val prices by billing.prices.collectAsState()
     var busy by remember { mutableStateOf(false) }
