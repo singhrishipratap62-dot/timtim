@@ -149,6 +149,10 @@ class Engine(private val store: Store, private val history: History, private val
     /** True when the open app counts against today's budget, so the time should be re-read soon. */
     fun isChosen(pkg: String?): Boolean = pkg != null && pkg in Plan.activeApps(store.now.apps, store.now.isPro)
 
+    /** The rule running this second. [snapshot] can be half a minute old while no limited app is open. */
+    @Synchronized
+    fun ruleNow(): BlockReason? = BlockDecider.activeRule(input(store.now, null, state.value.usedMs))
+
     /** Would [pkg] be blocked if it were open right now? For its floating video, which is never the open app. */
     @Synchronized
     fun blocks(pkg: String): Boolean = BlockDecider.decide(input(store.now, pkg, state.value.usedMs)) != null

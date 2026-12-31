@@ -18,8 +18,9 @@ You are continuing an Android app for an owner who is not a programmer. Work on 
 - **This repo is public.** Never commit keys, signing files, `secrets.properties`, or anyone's personal details.
 - Never copy art, text, screens or code from another app. The mascot is drawn in `MascotScene.kt`.
 - Keep the free way out of every block (PRD 5 and R-PLEDGE-4). Never add shaming, fake urgency or hidden prices.
-- Do not add the Accessibility permission before task V2-1. Do not add `QUERY_ALL_PACKAGES`.
+- The accessibility service may do only what its notices in the app say. Any new use needs its own notice and consent, and new texts in `PLAY_STORE.md` and `PRIVACY_POLICY.md`. Do not add `QUERY_ALL_PACKAGES` or the exact-alarm permission.
+- Every visible text goes into both `strings.xml` files (`docs/LANGUAGES.md`), never into Kotlin.
 - No server, login or analytics SDK without the owner's yes.
-- UI text: short, warm, Hinglish or simple English. The mascot says "raha hoon", never "rahi hoon".
+- UI text: short, warm, simple English. The firefly's own lines come in Hinglish and in English. The mascot says "raha hoon", never "rahi hoon".
 - Ask the owner only about money, accounts, legal matters, publishing or a change of goal. Decide the rest and record it in `docs/DECISIONS.md`.
 - Only the owner can accept terms, open accounts, enter keys, pay, or publish.

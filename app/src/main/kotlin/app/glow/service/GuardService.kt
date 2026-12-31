@@ -110,7 +110,7 @@ class GuardService : Service() {
         } ?: return
         val (done, open, snap) = result
         if (done) SessionAlarm.tell(this)
-        if (snap.rule != null && g.store.now.run { feedConsent && closeFloating }) FeedService.closeFloating()
+        if (g.store.now.run { feedConsent && closeFloating } && g.engine.ruleNow() != null) FeedService.closeFloating()
         val pkg = open.blocked
         if (open.reason != null && pkg != null && snap.tracking) overlay.show(pkg, open.reason, open.feed) else overlay.hide()
         updateOutside(snap)

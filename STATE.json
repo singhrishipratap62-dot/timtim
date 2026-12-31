@@ -1,14 +1,16 @@
 {
   "updated": "2026-12-31",
-  "version": "0.2.0",
-  "summary": "Version 1 plus blocking only Reels and Shorts. Passes on virtual phones, including Shorts in the real YouTube app. Reels has not met the real Instagram.",
+  "version": "0.3.0",
+  "summary": "Version 2 is built: blocks only Reels and Shorts, closes floating videos, English or Hinglish firefly, weekly recap, own font, Hindi in test builds. Reels has not met the real Instagram, and nothing after 0.1.0 is confirmed on a real phone.",
   "verified": {
     "core_rules": "unit tests pass in CI",
     "build_lint_release_bundle": "pass in CI",
-    "virtual_phones": "pass in CI on Android 16 and Android 8: 9 end-to-end tests each at 1335131, screenshots looked at",
+    "virtual_phones": "see the newest Build run in Actions: 12 end-to-end tests on Android 16 and Android 8, screenshots looked at",
     "real_phone": "0.1.0 installs on the owner's phone; stopped at usage access by Android's restricted setting, help added in 0.1.1; the rest is not tested",
     "real_purchases_and_ads": "not tested, needs owner accounts",
-    "feed_rules": "YouTube 20.10.41 real app on a virtual phone; Instagram, Snapchat and Facebook not against real apps (docs/FEED_RULES.md)"
+    "feed_rules": "YouTube 20.10.41 real app on a virtual phone; Instagram, Snapchat and Facebook not against real apps (docs/FEED_RULES.md)",
+    "floating_videos": "a stand-in app on Android 16 and Android 8, never the real YouTube",
+    "hindi": "screens looked at, wording not checked by a native reader"
   },
   "done": [
     "PRD",
@@ -32,17 +34,17 @@
     "store icon and banner",
     "store phone pictures",
     "restricted setting help",
-    "block only Reels, Shorts, Spotlight and Facebook Reels"
+    "block only Reels, Shorts, Spotlight and Facebook Reels",
+    "closing floating videos",
+    "on-time session end",
+    "English lines",
+    "texts in resources",
+    "Hindi draft in test builds",
+    "own font",
+    "weekly recap",
+    "accessibility declaration texts"
   ],
-  "in_progress": [
-    "V2-5 floating video",
-    "V2-6 Play declaration",
-    "T-26",
-    "T-21",
-    "T-22",
-    "T-23",
-    "T-24"
-  ],
+  "in_progress": [],
   "blocked": [
     {
       "task": "T-10",
@@ -58,7 +60,17 @@
       "task": "V2-2b",
       "by": "owner",
       "why": "Needs a phone signed in to Instagram, Snapchat and Facebook"
+    },
+    {
+      "task": "T-22b",
+      "by": "owner",
+      "why": "A native reader has to check the Hindi"
+    },
+    {
+      "task": "V2-6b",
+      "by": "owner",
+      "why": "Needs the Play account and a screen recording"
     }
   ],
-  "next": "The items under in_progress, in that order (docs/BACKLOG.md). T-10, T-13 and V2-2b wait for the owner."
+  "next": "Fix whatever the owner's phone test (docs/PHONE_TEST.md, sections 0.2.0 and 0.3.0 first) turns up, as T-11. Everything else open waits for the owner: T-10, T-13, T-15 to T-18, V2-2b, V2-6b, T-22b."
 }

@@ -120,7 +120,7 @@ These are starting targets, not forecasts. There is no analytics SDK in v1, so t
 - **R-BLOCK-2** The cover appears within 2 seconds of the app opening, measured on a real mid-range phone.
 - **R-BLOCK-3** It shows the mascot, one line, the reason, "Back to focus" (goes to the home screen) and a quieter "I need a short break".
 - **R-BLOCK-4** It leaves by itself when the user leaves the blocked app or the rule ends.
-- **R-BLOCK-5** Lines are Hinglish in Roman script, matched to the reason, the goal, the hour and the glow, and recent ones are not repeated. The mascot always speaks of itself in the masculine. English-only lines are in the backlog.
+- **R-BLOCK-5** Lines are Hinglish in Roman script, matched to the reason, the goal, the hour and the glow, and recent ones are not repeated. The mascot always speaks of itself in the masculine. The person chooses Hinglish or English lines while setting up and can change it under Me.
 - **R-BLOCK-6** The guard restarts after a reboot or an app update. The Me tab says whether the guard is running and links to the battery setting.
 - **R-BLOCK-7** v1 blocks whole apps. It does not look inside them.
 
@@ -179,7 +179,18 @@ These are starting targets, not forecasts. There is no analytics SDK in v1, so t
 
 - **R-SET-1** Permissions and guard status, outfit, strict mode, restore purchases, manage subscription, privacy policy, contact, delete all my data.
 
-### 7.15 Quality
+### 7.15 Weekly recap
+
+- **R-WEEK-1** On Sundays Home shows a card with the past seven days: average time a day, the difference to the week before, days inside the limit and finished sessions.
+- **R-WEEK-2** It appears only with enough tracked days to say something true. A worse week gets a plain number and a fresh start, never blame.
+
+### 7.16 Words and letters
+
+- **R-WORD-1** Every visible text lives in `strings.xml`. The app follows the phone's language, or Android's per-app language.
+- **R-WORD-2** A language is released only after a native reader has checked it.
+- **R-WORD-3** One own font for all screens, with Latin and Devanagari letters and an open licence.
+
+### 7.17 Quality
 
 - **R-Q-1** The guard uses no more than 3% of the battery in a day of normal use on the test phone.
 - **R-Q-2** Every tap target is at least 48 dp. Text stays readable at 130% font size and on a 480×854 screen.
@@ -191,10 +202,10 @@ These are starting targets, not forecasts. There is no analytics SDK in v1, so t
 | Limit | What we do |
 |---|---|
 | The cover appears about a second late | Say "within a couple of seconds", never "instantly" |
-| A video in picture-in-picture can keep playing | Listed in the FAQ; planned fix in the Accessibility version |
+| A video in picture-in-picture can keep playing | From 0.3.0 it closes if the person turned on "Close floating videos too" (R-V2-5) |
 | A user can switch off a permission or uninstall | The app says so. The next two untracked days end the streak |
 | Some phone makers kill background apps | Battery steps in the app, and `docs/PHONE_TEST.md` |
-| Reels inside a chat app cannot be blocked alone | Version 2 |
+| Reels in a browser, or inside an app without a rule, cannot be blocked alone | Block that app as a whole |
 
 ## 9. Version 2: block only Reels and Shorts (committed)
 
@@ -207,9 +218,10 @@ This is the next version after v1 is stable, not a maybe.
 **What it must include**
 
 - **R-V2-1** Off by default, with its own disclosure and consent before the Android setting opens.
-- **R-V2-2** The service looks only at the listed apps, keeps nothing it reads and never presses anything except "back".
+- **R-V2-2** The service looks only at the listed apps, keeps nothing it reads and never presses anything except "back", and the close action of a floating video if R-V2-5 is on.
 - **R-V2-3** Screen rules live in one versioned file per app, because those apps change often. When a rule stops matching, fall back to not blocking, and tell the user.
 - **R-V2-4** Whole-app blocking keeps working without this permission.
+- **R-V2-5** Closing the floating video of a blocked app is a separate choice with its own notice, off by default. During a break, or when nothing is blocked, floating videos are left alone.
 
 **Google Play:** the Accessibility declaration needs a prominent disclosure, consent, a written reason and a video, and Google can refuse it. That is why v1 ships without it: a refusal then can't stop the launch.
 
@@ -218,7 +230,8 @@ This is the next version after v1 is stable, not a maybe.
 | Idea | Why it waits |
 |---|---|
 | Refundable deposit: put money in, get it back if you finish | Holding user money in India raises payment-regulation questions, needs a server, refunds and support, and Google Play Billing has no "hold". Needs a lawyer first |
-| Hindi, Tamil, Telugu, Bengali, Marathi interface | After the English and Hinglish wording settles |
+| Hindi interface | Written, in test builds only. Waits for a native reader (`LANGUAGES.md`) |
+| Tamil, Telugu, Bengali, Marathi interface | After Hindi has been released |
 | Study groups and friends | Needs accounts and a server |
 | iPhone | Different rules (Screen Time API) and a separate build |
 | Website blocking | Needs Accessibility or a VPN |

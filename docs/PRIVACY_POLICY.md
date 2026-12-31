@@ -10,8 +10,10 @@
 - **App usage:** which apps are opened and for how long, to count your time and know when to show the block screen.
 - **Installed apps:** the names and icons of apps you can open, so you can choose which to limit.
 - **Your settings:** limits, focus windows, streaks, and whether you are 18 or older.
+- **Short videos on screen, only if you turn this on:** with Android's accessibility access, the app checks whether the part that plays Reels, Shorts or Spotlight is open in the apps you picked, so it can cover only that part. It uses this in the moment and does not store it.
+- **Floating videos, only if you turn this on too:** while a block is running, the app checks which app a floating video belongs to and closes it if you limited that app. It does not store this.
 
-This is stored only on your phone. We never receive it, sell it or use it for ads. "Delete all my data" in the app, or uninstalling, removes it.
+Everything the app keeps is stored only on your phone. We never receive it, sell it or use it for ads. "Delete all my data" in the app, or uninstalling, removes it.
 
 ## What outside services receive
 - **Google AdMob** (free plan): advertising ID, device information, approximate location from the IP address, and how you interact with ads. People who say they are under 18 get ad requests marked as not for personalised ads.
@@ -21,6 +23,7 @@ This is stored only on your phone. We never receive it, sell it or use it for ad
 - **Usage access:** counts time in the apps you choose.
 - **Display over other apps:** shows the block screen.
 - **Notifications:** time left, and when a session is done.
+- **Accessibility access (optional, off by default):** used only for the two choices described above, after you agree in the app. It is never used to collect data, and you can turn it off in the app or in Android's settings at any time.
 - **Run in the background:** keeps your limits working while other apps are open.
 
 ## Children

@@ -29,3 +29,9 @@ Newest last. To change one, add a new entry that names the old one.
 | D-023 | The feed cover ends above the app's tab bar and does not take the Back button | Someone who came for a message can go straight to it. A cover over everything would be whole-app blocking again |
 | D-024 | When a rule stops matching, leave the feed open and say so once | Covering the wrong thing in someone's messages is worse than missing a Reel |
 | D-025 | The accessibility service gets events only from the apps switched on, and looks only at windows those apps announced | The least it can do and still work, and easy to explain to Google and to people |
+| D-026 | Closing floating videos is asked for separately, with its own notice | It uses the accessibility access for something the first notice did not mention |
+| D-027 | A session's end uses an exact alarm inside the running guard, with ordinary alarms behind it. Still no exact-alarm permission | Refines D-019: on time in normal use, and nothing extra to explain to Google. In deep sleep it can still be a few minutes late |
+| D-028 | Font: Baloo 2 | Round and friendly like the firefly, made in India, covers Latin and Devanagari, open licence |
+| D-029 | Hindi only in test builds until a native reader has checked it | Clumsy wording around permissions and money costs trust |
+| D-030 | How the firefly talks is separate from the app's language | Plenty of people use a phone in English and joke in Hinglish |
+| D-031 | The weekly recap is a card on Home on Sundays, not a notification | It is a kind look back, not one more thing that buzzes |

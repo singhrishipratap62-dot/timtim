@@ -15,13 +15,14 @@ Updated with every meaningful commit. `STATE.json` is the short version for mach
 - **Release build with keys:** see `OWNER_GUIDE.md`. Workflow **Release**.
 
 ## Where things are
-`docs/ARCHITECTURE.md`. Limits and prices: `core/.../Plan.kt`. Names: `branding.properties`. Block lines: `core/.../Lines.kt`. Reels and Shorts rules: `core/src/main/resources/feeds/`, explained in `FEED_RULES.md`. Look: `app/.../ui/Theme.kt`.
+`docs/ARCHITECTURE.md`. Limits and prices: `core/.../Plan.kt`. Names: `branding.properties`. Block lines: `core/.../Lines.kt`. Reels and Shorts rules: `core/src/main/resources/feeds/`, explained in `FEED_RULES.md`. Look: `app/.../ui/Theme.kt`. Words and languages: `LANGUAGES.md`.
 
 ## Known problems
 - Not tested on a real phone yet. Background killing, battery use and cover speed are unknown there (T-10).
-- With the screen off, the "session complete" notification can come up to about ten minutes late (T-26).
+- If the phone is in deep sleep, the "session complete" notification may still come a few minutes late. In CI it came within a second with the screen off.
 - Instagram, Snapchat and Facebook rules have never met the real apps (V2-2b). YouTube has, on a virtual phone. See `FEED_RULES.md`.
-- A floating (picture-in-picture) video can keep playing over the cover (V2-5).
+- Closing floating videos has only met a stand-in app, never the real YouTube.
+- The Hindi in test builds has not been checked by a native reader (T-22b).
 - Billing with real products has never run; only the simulated version has (T-13).
 - The Release workflow has never run, because the keys don't exist yet.
 

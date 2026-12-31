@@ -86,12 +86,13 @@ class EndToEndTest {
 
     private fun see(text: String, ms: Long = 10_000): UiObject2? = d.wait(Until.findObject(By.textContains(text)), ms)
 
-    /** Scrolls down half a screen at a time until the text shows. Android's own scroller can fly past it. */
+    /** Scrolls slowly down until the text shows, then back up in case it slipped past. Android's own scroller can fly past it. */
     private fun find(text: String): Boolean {
         val x = d.displayWidth / 2; val h = d.displayHeight
-        repeat(16) {
+        for (down in listOf(true, false)) repeat(14) {
             if (d.hasObject(By.textContains(text))) return true
-            d.swipe(x, h * 7 / 10, x, h * 3 / 10, 40); d.waitForIdle(1_000)
+            val low = h * 13 / 20; val high = h * 7 / 20
+            d.swipe(x, if (down) low else high, x, if (down) high else low, 120); d.waitForIdle(1_000)
         }
         return d.hasObject(By.textContains(text))
     }
@@ -251,7 +252,8 @@ class EndToEndTest {
         d.executeShellCommand("appops set ${c.packageName} GET_USAGE_STATS allow")
         open(c.packageName)
         assertNotNull(see("Limits"))
-        assertNull("gone once the access is on", see(help, 1_500))
+        // The page looks again when it comes back to the front, which can be a moment after its text is there
+        assertTrue("gone once the access is on", d.wait(Until.gone(By.textContains(help)), 5_000))
     }
 
     private val cover = "You switched off Shorts"
@@ -424,7 +426,8 @@ class EndToEndTest {
             inst.runOnMainSync { g.engine.refresh() }
             open(c.packageName)
             assertNotNull(see("left today", 20_000))
-            assertTrue("the week card shows", find("Your week")); assertTrue(find("less than the week before")); assertTrue(find("Inside your limit on")); shot("80-week")
+            for (part in listOf("Your week", "less than the week before", "Inside your limit on")) assertTrue("the week card says '$part'", find(part))
+            shot("80-week")
         } finally {
             g.engine.recapDay = usual
             g.history.clear()

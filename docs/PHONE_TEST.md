@@ -17,7 +17,7 @@ Where the steps come from: the first is Motorola's own Android 16 help page for 
 - [ ] "Back to focus" goes to the home screen, and the cover does not stay behind.
 - [ ] The slow unlock opens the app for 5 minutes, then the cover returns.
 - [ ] Watch a test ad for a 10 minute break.
-- [ ] Start a 25 minute session, lock the phone and wait. A notification says it finished within about ten minutes of the end, and the glow went up.
+- [ ] Start a 25 minute session, lock the phone and wait. A notification says it finished within about a minute of the end, and the glow went up.
 - [ ] Focus lock: choose ₹10, open a blocked app, buy the pass (simulated). It opens for 15 minutes.
 - [ ] Focus lock: ask for the free exit. It ends after 10 minutes.
 - [ ] A phone call comes in during a block. You can answer it.
@@ -36,8 +36,15 @@ Limits tab > **Block only Reels and Shorts**. Read the notice, agree, switch on 
 
 If Reels stays open, please note the Instagram version (App info, bottom).
 
+## Version 0.3.0
+- [ ] **Floating videos:** Limits tab > **Block only Reels and Shorts** > **Close floating videos too**. Add YouTube to your limited apps, let a video float in a small window, then start a focus session. The small window closes. (Floating YouTube videos can need YouTube Premium. Any limited app that floats a video will do.)
+- [ ] With that switch off, a floating video stays.
+- [ ] **How Timtim talks:** Me > **How Timtim talks** > English. The lines on Home and on the block screen are in English.
+- [ ] **Hindi:** Me > **App language** > Hindi. If your phone is already in Hindi, the app starts in Hindi. Note any sentence that sounds wrong: nobody has checked it yet.
+- [ ] **Your week:** open Home on a Sunday after a few days of use. A card compares this week with the one before.
+- [ ] The new letters are easy to read, and nothing is cut off.
+
 ## Awkward cases
-- [ ] Start a YouTube video in a small floating window, then block YouTube. (Known: it can keep playing.)
 - [ ] Two apps on split screen.
 - [ ] Restart the phone during a session. The session is still running, and the block still works.
 - [ ] Swipe Timtim away from recent apps. The block still works 10 minutes later.

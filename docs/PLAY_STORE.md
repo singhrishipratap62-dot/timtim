@@ -19,6 +19,7 @@ The owner checks and submits each form. Statements in them are the owner's to co
 > • One daily limit across the apps you choose, from 15 minutes to 3 hours
 > • Focus sessions of 25, 50 or your own minutes
 > • Focus windows for fixed study or work hours
+> • Block only Reels and Shorts, and keep messages, search and long videos
 > • Streaks, and outfits you earn by keeping them
 > • A home screen widget and a picture to share
 > • Focus lock: put a price on quitting, pay nothing if you finish (18+)
@@ -32,7 +33,7 @@ The owner checks and submits each form. Statements in them are the owner's to co
 > Unlimited apps and windows, strict mode, every outfit, no ads. Monthly, yearly or once for life. Plans renew until you cancel in Google Play.
 >
 > PERMISSIONS
-> Usage access counts your time. Display over other apps shows the block screen. Timtim does not use the Accessibility permission.
+> Usage access counts your time. Display over other apps shows the block screen. Accessibility access is optional and off by default. If you choose to block only Reels and Shorts, Timtim uses it to notice when they are on screen in the apps you pick and to cover them. If you ask, it also closes the floating video of a blocked app. Nothing it sees is saved or sent.
 
 **Pictures:** the icon and banner are in `docs/store/`. The five phone pictures there, `shot-1` to `shot-5`, are real screens from the virtual phone. To remake them after a design change: `tools/store-shots.sh <folder with the ci-shots-36 pictures> docs/store`.
 
@@ -43,6 +44,27 @@ The owner checks and submits each form. Statements in them are the owner's to co
 **How the user controls it:** A notification shows while it runs. Removing the chosen apps stops it.
 
 **Video, under 60 seconds:** 1. Choose an app and set 15 minutes. 2. Show the notification. 3. Start a focus session. 4. Open the chosen app; the block screen appears. 5. Tap "Back to focus". 6. End the session and show that the app opens again.
+
+## Accessibility declaration
+Timtim is **not** an accessibility tool, and the app doesn't claim to be one. Answer "No" to that question.
+
+**Which features need it:** Blocking only the short-video part of an app (Instagram Reels, YouTube Shorts, Snapchat Spotlight, Facebook Reels), and, as a separate choice, closing the small floating video of an app that the user has blocked.
+**Why no other way works:** Usage access only says which app is open, not which part of it. Without this, the user would have to block the whole app, including messages and search.
+**What the service does:** It gets events only from the short-video apps the user switched on. It checks whether the view that plays short videos fills the screen, and the app then covers that area with the user's own block screen. When the user taps "Back to Instagram", it presses Back once. If the user also agreed to close floating videos, then while a block runs it reads which app a floating window belongs to and closes it if the user limited that app.
+**Data collected or shared through it:** None. Nothing on screen is stored, logged or sent.
+**Consent:** Both uses are off by default. Each has its own notice inside the app that says what is accessed and what is done with it, with "No thanks" and "I agree". Android's settings open only after "I agree".
+
+**Video (short, no login, captions on, screen recording of the release build):**
+1. Open Timtim. Tap Limits, then "Block only Reels and Shorts".
+2. Show the whole notice. Scroll slowly from "What it needs" to "Your choice", so every line can be read.
+3. Tap "No thanks". Show that nothing changed and the daily limit still works.
+4. Open the same page again, so that reviewers see how to come back. Tap "I agree".
+5. Switch on YouTube Shorts. Tap "Open accessibility settings", find Timtim, turn it on and tap Allow.
+6. Open YouTube. Home and search stay open. Tap Shorts: the cover appears above the tab bar. Tap "Back to YouTube".
+7. Back in Timtim, tap "Close floating videos too". Show its notice, tap "I agree", then show a floating video of a limited app closing when a focus session starts.
+8. Tap "Turn this off completely".
+
+**If Google refuses it:** the rest of the app doesn't need this access. Remove the service from the manifest and the row on the Limits tab, and submit again.
 
 ## Data safety form
 
