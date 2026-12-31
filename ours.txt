@@ -1,0 +1,6 @@
+12-31 07:46:54.723  4593  4613 I EndToEnd: Session ended 607 ms after it was due
+12-31 07:48:53.808  4593  4613 I EndToEnd: Feed covered after 835 ms
+12-31 07:51:31.865  4593  4613 I EndToEnd: Windows as a test sees them: 4 type 3 floating false root com.android.systemui, 73 type 1 floating true root com.timtim.focus.debug.test, 0 type 1 floating false root com.google.android.apps.nexuslauncher
+12-31 07:51:37.081  4593  6165 I Feeds   : Closing a floating video: true
+12-31 07:51:37.224  4593  4613 I EndToEnd: Floating video closed after 351 ms
+12-31 07:51:44.089  4593  6165 I Feeds   : Closing a floating video: true

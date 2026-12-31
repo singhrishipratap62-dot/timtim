@@ -1,0 +1,8 @@
+
+app.glow.EndToEndTest:............
+
+Time: 500.733
+
+OK (12 tests)
+
+
