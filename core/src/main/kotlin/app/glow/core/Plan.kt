@@ -33,6 +33,7 @@ sealed interface SettingChange {
     data class AddApp(val packageName: String) : SettingChange
     data class SetBudget(val from: Int, val to: Int) : SettingChange
     data class EditWindow(val wasActive: Boolean) : SettingChange
+    data class AllowFeed(val key: String) : SettingChange
     data object StrictOff : SettingChange
 }
 
@@ -48,7 +49,7 @@ object StrictMode {
         if (!strictOn && !lock) return true
         return when (change) {
             is SettingChange.AddApp -> true
-            is SettingChange.RemoveApp -> false
+            is SettingChange.RemoveApp, is SettingChange.AllowFeed -> false
             is SettingChange.SetBudget -> change.to <= change.from
             is SettingChange.EditWindow -> !change.wasActive
             SettingChange.StrictOff -> false

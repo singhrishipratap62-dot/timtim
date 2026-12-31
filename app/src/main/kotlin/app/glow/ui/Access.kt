@@ -1,6 +1,7 @@
 package app.glow.ui
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -20,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.glow.core.RestrictedSettings
 import app.glow.graph
+import app.glow.service.FeedService
 
 data class AccessState(val usage: Boolean, val overlay: Boolean, val notes: Boolean, val battery: Boolean, val showRestrictedHelp: Boolean) {
     val essentials get() = usage && overlay
@@ -46,6 +48,18 @@ fun rememberAccess(): AccessState {
     return a
 }
 
+/** [on] is Android's switch for our accessibility service. */
+data class FeedAccess(val on: Boolean, val showRestrictedHelp: Boolean)
+
+@Composable
+fun rememberFeedAccess(): FeedAccess {
+    val c = LocalContext.current
+    fun read() = c.graph.device.let { d -> val on = d.feedServiceOn(); FeedAccess(on, RestrictedSettings.showHelp(Build.VERSION.SDK_INT, d.installer(), sentToSettings, on)) }
+    var a by remember { mutableStateOf(read()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { a = read() }
+    return a
+}
+
 private fun Context.open(vararg tries: Intent) {
     for (i in tries) if (runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
     Toast.makeText(this, "Please open Android Settings and search for it there", Toast.LENGTH_LONG).show()
@@ -58,6 +72,15 @@ private fun Context.openAccess(vararg tries: Intent) {
 
 fun openUsageAccess(c: Context) = c.openAccess(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${c.packageName}")), Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
 fun openOverlayAccess(c: Context) = c.openAccess(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}")), Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+
+/** Call only after the person agreed to the notice in [Feeds]. Google Play requires that order. */
+fun openFeedAccess(c: Context) {
+    val me = ComponentName(c, FeedService::class.java).flattenToString()
+    // Some phones scroll to our row and light it up when these are set; the others ignore them
+    val list = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", me)
+        .putExtra(":settings:show_fragment_args", android.os.Bundle().apply { putString(":settings:fragment_args_key", me) })
+    c.openAccess(list, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+}
 
 /** The app's own settings page: the person sets battery use to "Unrestricted" there. We never ask to be exempt with a pop-up. */
 fun openAppSettings(c: Context) = c.open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))

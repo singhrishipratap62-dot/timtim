@@ -1,13 +1,16 @@
 package app.glow
 
 import android.app.NotificationManager
+import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.UiScrollable
@@ -18,6 +21,7 @@ import app.glow.core.Outfit
 import app.glow.core.Pledge
 import app.glow.core.RestrictedSettings
 import app.glow.data.Settings
+import app.glow.service.FeedService
 import app.glow.service.GuardService
 import app.glow.service.SessionAlarm
 import app.glow.share.ShareCard
@@ -44,7 +48,8 @@ import java.time.LocalDate
 class EndToEndTest {
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val c: Context = inst.targetContext
-    private val d = UiDevice.getInstance(inst)
+    // Without this flag Android switches off every accessibility service during a test, ours included
+    private val d = Configurator.getInstance().run { uiAutomationFlags = KEEP_SERVICES; UiDevice.getInstance(inst) }
     private val g get() = c.graph
     private val shots = File(c.getExternalFilesDir(null), "shots").apply { mkdirs() }
 
@@ -70,7 +75,7 @@ class EndToEndTest {
         val f = File(shots, "$name.png")
         if (d.takeScreenshot(f) && f.length() > 0) return
         // The Android 8 emulator refuses the normal way, so ask its own screenshot tool
-        ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand("screencap -p")).use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+        ParcelFileDescriptor.AutoCloseInputStream(inst.getUiAutomation(KEEP_SERVICES).executeShellCommand("screencap -p")).use { i -> f.outputStream().use { o -> i.copyTo(o) } }
         assertTrue("No picture of $name", f.length() > 0)
     }
 
@@ -237,6 +242,115 @@ class EndToEndTest {
         assertNotNull(see("Limits"))
         assertNull("gone once the access is on", see(help, 1_500))
     }
+
+    private val cover = "You switched off Shorts"
+    private fun pretend(mode: String) = c.startActivity(
+        Intent().setClassName("${c.packageName}.test", "app.glow.pretend.PretendVideos").putExtra("mode", mode)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+    )
+    private fun until(ms: Long, what: String, ok: () -> Boolean) {
+        val end = System.currentTimeMillis() + ms
+        while (!ok()) { assertTrue(what, System.currentTimeMillis() < end); Thread.sleep(50) }
+    }
+    private fun switchService(on: Boolean) {
+        d.executeShellCommand("settings put secure enabled_accessibility_services ${if (on) "${c.packageName}/app.glow.service.FeedService" else "null"}")
+        d.executeShellCommand("settings put secure accessibility_enabled ${if (on) 1 else 0}")
+        until(15_000, "the service turns ${if (on) "on" else "off"}") { FeedService.running == on }
+    }
+
+    /** Only the short videos are covered: with a stand-in app, because the real ones want an account. */
+    @Test
+    fun h_onlyTheShortVideosAreCovered() {
+        ready { it.copy(apps = emptyList(), feedConsent = false, feeds = emptySet(), feedBroken = emptySet(), feedTold = emptySet()) }
+        // The notice comes before anything else, and saying no changes nothing
+        open(c.packageName); tap("Limits"); tap("Block only Reels and Shorts")
+        assertNotNull(see("What it needs")); shot("60-feeds-notice")
+        tap("No thanks"); assertNotNull(see("Your daily limit"))
+        assertFalse(g.store.now.feedConsent)
+        tap("Block only Reels and Shorts"); tap("I agree")
+        assertNotNull(see("One switch left"))
+        assertTrue(g.store.now.feedConsent && !FeedService.running)
+        if ("youtube" !in g.store.now.feeds) tap("YouTube Shorts")
+        until(3_000, "Shorts is picked") { "youtube" in g.store.now.feeds }
+        shot("61-feeds-switch")
+        switchService(true)
+        d.pressHome(); open(c.packageName); tap("Limits"); tap("Block only Reels and Shorts")
+        assertNull(see("One switch left", 1_500)); shot("62-feeds-on")
+
+        // The feed is covered, the rest is not
+        pretend("home"); assertNotNull(see("Pretend home page"))
+        assertNull("the home page stays open", see(cover, 4_000))
+        d.findObject(By.desc("Shorts")).click()
+        val from = System.currentTimeMillis()
+        until(10_000, "the feed is covered") { d.hasObject(By.textContains(cover)) }
+        android.util.Log.i("EndToEnd", "Feed covered after ${System.currentTimeMillis() - from} ms")
+        shot("63-feed-covered")
+        d.findObject(By.desc("Messages")).click()
+        assertTrue("the tab bar still works", d.wait(Until.gone(By.textContains(cover)), 5_000))
+        assertNotNull(see("Pretend home page"))
+
+        // The button and the phone's own Back both leave the feed and keep the app
+        pretend("feed"); assertNotNull(see(cover))
+        tap("Back to Pretend videos")
+        assertTrue(d.wait(Until.gone(By.textContains(cover)), 5_000)); assertNotNull(see("Pretend home page")); shot("64-feed-left")
+        pretend("feed"); assertNotNull(see(cover))
+        d.pressBack()
+        assertTrue(d.wait(Until.gone(By.textContains(cover)), 5_000)); assertNotNull(see("Pretend home page"))
+
+        // Things that only look like the feed
+        for (m in listOf("shelf", "waiting")) { pretend(m); assertNull("$m stays open", see(cover, 5_000)) }
+
+        // Going home while it is covered
+        pretend("feed"); assertNotNull(see(cover)); d.pressHome()
+        assertTrue(d.wait(Until.gone(By.textContains(cover)), 5_000))
+
+        // A break opens the feed, and the cover comes back when it ends
+        inst.runOnMainSync { g.engine.grantBreak(5) }
+        pretend("feed"); assertNull("no cover during a break", see(cover, 5_000))
+        inst.runOnMainSync { g.store.update { it.copy(pass = null) } }
+        assertNotNull("covered again after the break", see(cover))
+        tap("I need a short break"); assertNotNull(see("Take a short break?")); shot("65-feed-break")
+
+        // The app changed and the rule finds nothing: leave it open and say so once
+        pretend("renamed"); assertNull("never guess", see(cover, 8_000))
+        until(15_000, "the broken rule is noticed") { g.store.now.feedBroken.isNotEmpty() }
+        assertNull(see(cover, 500))
+        fun notes() = c.getSystemService(NotificationManager::class.java).activeNotifications.count { it.notification.extras.getString("android.title").orEmpty().contains("I can't see Shorts") }
+        until(5_000, "they are told") { notes() == 1 }
+        c.getSystemService(NotificationManager::class.java).cancelAll()
+        Thread.sleep(4_000)
+        assertEquals("only once", 0, notes())
+        open(c.packageName); tap("Limits"); tap("Block only Reels and Shorts"); assertNotNull(see("I couldn't find it last time")); shot("66-feed-broken")
+
+        // Turning it off gives the access back to Android
+        tap("Turn this off completely")
+        until(10_000, "the service stops") { !FeedService.running }
+        assertFalse(g.store.now.feedsOn)
+        pretend("feed"); assertNull("nothing covered once it is off", see(cover, 4_000))
+    }
+
+    /**
+     * Not a pass or fail test: if this phone has the real YouTube, open a Short in it and write down what happened.
+     * The real app wants the internet and changes often, so a failure here must not stop a build.
+     */
+    @Test
+    fun i_realYouTubeIfItIsHere() {
+        val yt = "com.google.android.youtube"
+        val info = runCatching { c.packageManager.getPackageInfo(yt, 0) }.getOrNull()
+        val report = File(shots, "real-youtube.txt")
+        if (info == null) return report.writeText("YouTube is not on this image")
+        ready { it.copy(apps = emptyList(), feedConsent = true, feeds = setOf("youtube")) }
+        switchService(true)
+        val covered = runCatching {
+            c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/shorts")).setPackage(yt).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            see(cover, 40_000) != null
+        }
+        report.writeText("YouTube ${info.versionName}: covered = $covered, broken = ${g.store.now.feedBroken}\n")
+        runCatching { shot("70-real-youtube"); d.dumpWindowHierarchy(File(shots, "real-youtube.xml")) }
+        switchService(false)
+    }
+
+    private companion object { const val KEEP_SERVICES = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES }
 
     @Test
     fun e_screens() {

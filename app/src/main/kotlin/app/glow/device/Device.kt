@@ -3,6 +3,7 @@ package app.glow.device
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -19,6 +20,7 @@ import androidx.core.graphics.drawable.toBitmap
 import app.glow.core.Stamp
 import app.glow.core.UsageEvent
 import app.glow.core.UsageEventType
+import app.glow.service.FeedService
 
 data class InstalledApp(val packageName: String, val label: String)
 
@@ -41,6 +43,15 @@ class Device(private val context: Context) {
     }
 
     fun canDrawOver(): Boolean = Settings.canDrawOverlays(context)
+
+    /** Whether the person turned on our accessibility service, which only covers short-video feeds. */
+    fun feedServiceOn(): Boolean {
+        val me = ComponentName(context, FeedService::class.java)
+        return Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            .split(':').any { ComponentName.unflattenFromString(it) == me }
+    }
+
+    fun installed(pkg: String): Boolean = pm.getLaunchIntentForPackage(pkg) != null
 
     /** Which app installed us: the Play Store, a browser, a file manager, or null when Android doesn't know. */
     fun installer(): String? = runCatching {

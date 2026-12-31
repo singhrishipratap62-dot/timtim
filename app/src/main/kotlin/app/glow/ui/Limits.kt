@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.glow.Snapshot
+import app.glow.core.Feeds
 import app.glow.core.Plan
 import app.glow.core.SettingChange
 import app.glow.core.StrictMode
@@ -42,7 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun Limits(s: Settings, snap: Snapshot, modifier: Modifier, openPro: () -> Unit) {
+fun Limits(s: Settings, snap: Snapshot, modifier: Modifier, openFeeds: () -> Unit, openPro: () -> Unit) {
     val c = LocalContext.current
     val g = c.graph
     val scope = rememberCoroutineScope()
@@ -57,6 +58,13 @@ fun Limits(s: Settings, snap: Snapshot, modifier: Modifier, openPro: () -> Unit)
             Text("Your daily limit", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.headlineMedium)
             BudgetPicker(s.budgetMinutes) { m ->
                 if (StrictMode.allows(SettingChange.SetBudget(s.budgetMinutes, m), s.strict, snap.rule)) { g.store.update { it.copy(budgetMinutes = m) }; recount() } else note = strictNote
+            }
+        }
+        item {
+            val names = Feeds.all.filter { it.key in s.feeds }.map { it.feedName }.distinct()
+            Card(Modifier.padding(top = 6.dp), onClick = openFeeds) {
+                Title("Block only Reels and Shorts")
+                Body(if (!s.feedsOn) "Keep the app, lose the endless videos. Free." else "On for ${names.joinToString(", ")}", color = if (s.feedsOn) Night.mint else Night.muted)
             }
         }
         item {

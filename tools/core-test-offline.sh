@@ -10,6 +10,7 @@ CP=$(ls "$G"/kotlin-stdlib-2*.jar "$G"/junit-4*.jar "$G"/hamcrest-core-*.jar | p
 KC=$(ls "$G"/kotlin-compiler-embeddable-*.jar "$G"/kotlin-stdlib-2*.jar "$G"/kotlin-script-runtime-*.jar "$G"/kotlin-reflect-*.jar "$G"/kotlinx-coroutines-core-jvm-*.jar "$G"/kotlin-daemon-embeddable-*.jar "$G"/annotations-*.jar "$G"/trove4j-*.jar 2>/dev/null | paste -sd:)
 SRC="core/src/main/kotlin core/src/test/kotlin ${EXTRA_SRC:-}"
 java -cp "$KC" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -cp "$CP" -d "$OUT" $SRC
+cp -r core/src/main/resources/. "$OUT/" 2>/dev/null || true
 CLASSES=$(cd "$OUT" && find . -name '*Test.class' | sed 's|^\./||;s|/|.|g;s|\.class$||')
 [ -n "$CLASSES" ] || { echo "No tests found"; exit 1; }
 java -cp "$OUT:$CP" org.junit.runner.JUnitCore $CLASSES

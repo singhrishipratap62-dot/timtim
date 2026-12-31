@@ -27,10 +27,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Watches which app is open while the screen is on, and shows the block screen when a rule says so.
@@ -81,8 +82,10 @@ class GuardService : Service() {
         lastRefresh = 0
         loop = scope.launch {
             while (isActive) {
+                val feed = graph.engine.feed.value
                 tick()
-                delay(TICK_MS)
+                // Once a second, or at once when a feed opens or closes
+                withTimeoutOrNull(TICK_MS) { graph.engine.feed.first { it != feed } }
             }
         }
     }
@@ -94,7 +97,8 @@ class GuardService : Service() {
             runCatching {
                 val done = g.engine.completeSessionIfDue()
                 val now = System.currentTimeMillis()
-                val (pkg, _) = g.engine.check()
+                val pkg = g.engine.check().foreground
+                FeedService.lookAgain(pkg)
                 val every = if (g.engine.isChosen(pkg)) 5_000L else 30_000L
                 if (now - lastRefresh > every || now < lastRefresh) {
                     g.engine.refresh()
@@ -105,8 +109,8 @@ class GuardService : Service() {
         } ?: return
         val (done, open, snap) = result
         if (done) SessionAlarm.tell(this)
-        val (pkg, reason) = open
-        if (reason != null && pkg != null && snap.tracking) overlay.show(pkg, reason) else overlay.hide()
+        val pkg = open.blocked
+        if (open.reason != null && pkg != null && snap.tracking) overlay.show(pkg, open.reason, open.feed) else overlay.hide()
         updateOutside(snap)
     }
 
@@ -125,6 +129,7 @@ class GuardService : Service() {
             s.rule == BlockReason.FOCUS_LOCK || s.rule == BlockReason.FOCUS_SESSION -> "Focus session running"
             s.rule == BlockReason.FOCUS_WINDOW -> "Focus hours are on"
             s.rule == BlockReason.BUDGET_SPENT -> "Today's limit is used up"
+            graph.store.now.apps.isEmpty() -> "Short videos are switched off"
             else -> "${minutesText(left)} left today"
         }
         return NotificationCompat.Builder(this, App.CHANNEL_GUARD)

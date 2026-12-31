@@ -2,7 +2,11 @@ package app.glow.core
 
 import java.time.LocalDateTime
 
-enum class BlockReason { FOCUS_LOCK, FOCUS_SESSION, FOCUS_WINDOW, BUDGET_SPENT }
+enum class BlockReason {
+    FOCUS_LOCK, FOCUS_SESSION, FOCUS_WINDOW, BUDGET_SPENT,
+    /** Only the endless short videos inside an app. The rest of that app stays open. */
+    SHORT_FEED,
+}
 
 /** A short permission to use blocked apps. */
 data class BreakPass(val grantedAt: Stamp, val durationMs: Long) {
@@ -39,6 +43,16 @@ object BlockDecider {
         if (pkg in i.neverBlock || pkg !in i.chosenApps) return null
         if (i.pass?.isActive(i.now) == true) return null
         return activeRule(i)
+    }
+
+    /**
+     * Like [decide], for an app that is itself allowed but has a switched-off feed on screen.
+     * A focus lock still counts as a lock, so a quick break can't be used to get round it.
+     */
+    fun decideFeed(i: BlockInput): BlockReason? {
+        val pkg = i.foreground ?: return null
+        if (pkg in i.neverBlock || i.pass?.isActive(i.now) == true) return null
+        return if (activeRule(i) == BlockReason.FOCUS_LOCK) BlockReason.FOCUS_LOCK else BlockReason.SHORT_FEED
     }
 
     /** The rule in force now, whichever app is open. */

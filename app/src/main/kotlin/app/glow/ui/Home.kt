@@ -49,7 +49,7 @@ private fun mood(s: GlowStage) = when (s) {
 }
 
 @Composable
-fun Home(s: Settings, snap: Snapshot, openLimits: () -> Unit, openFocus: () -> Unit) {
+fun Home(s: Settings, snap: Snapshot, openLimits: () -> Unit, openFocus: () -> Unit, openFeeds: () -> Unit) {
     val c = LocalContext.current
     val access = rememberAccess()
     if (!access.essentials) Card(color = Night.raised) {
@@ -61,6 +61,10 @@ fun Home(s: Settings, snap: Snapshot, openLimits: () -> Unit, openFocus: () -> U
         }
     }
     if (access.showRestrictedHelp) RestrictedHelp()
+    if (s.feedsOn && !rememberFeedAccess().on) Card(color = Night.raised, onClick = openFeeds) {
+        Title("Short videos are not covered")
+        Body("Android's switch for it is off. Tap to turn it on.")
+    }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Mascot(snap.score, s.outfit, Modifier.fillMaxWidth().height(230.dp))
         Text("${snap.score}%", style = MaterialTheme.typography.displayMedium, color = Night.amber)

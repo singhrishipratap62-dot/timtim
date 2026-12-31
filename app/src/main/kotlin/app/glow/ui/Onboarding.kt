@@ -78,7 +78,7 @@ fun Onboarding(done: () -> Unit) {
                         Body("${BuildConfig.APP_NAME} reads which apps are on your phone, which app is open and how long you use each one. It needs this to count your limit and to show the block screen at the right time, also when ${BuildConfig.APP_NAME} is closed.")
                         Spacer(Modifier.height(10.dp))
                         Title("Where it goes")
-                        Body("Nowhere. Your app list and app use stay on this phone. We have no server for them, and we never read what is inside your apps or messages.")
+                        Body("Nowhere. Your app list and app use stay on this phone. We have no server for them, and this never looks inside your apps or messages.")
                         Spacer(Modifier.height(10.dp))
                         Title("What does use the internet")
                         Body("Google shows the ads and handles payments. RevenueCat, a payment service, checks if you have Pro. None of them get your app list or app use from us.")

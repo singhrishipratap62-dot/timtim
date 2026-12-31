@@ -58,7 +58,7 @@ private fun Modifier.clockGlow(): Modifier {
 @Composable
 fun BlockScreen(
     appName: String, reason: BlockReason, snapshot: Snapshot, settings: Settings, line: String,
-    stamp: () -> Stamp, onBack: () -> Unit, onBreak: () -> Unit,
+    stamp: () -> Stamp, feedName: String? = null, onBack: () -> Unit, onBreak: () -> Unit,
 ) {
     val left = settings.session?.let { s -> everySecond(s) { s.remainingMs(stamp()) } }
     Column(
@@ -71,6 +71,7 @@ fun BlockScreen(
                 BlockReason.FOCUS_SESSION -> "You're in a focus session"
                 BlockReason.FOCUS_WINDOW -> "These are your focus hours"
                 BlockReason.BUDGET_SPENT -> "Today's ${minutesText(settings.budgetMinutes)} are used up"
+                BlockReason.SHORT_FEED -> "You switched off ${feedName ?: "short videos"}"
             },
             style = MaterialTheme.typography.titleMedium, color = Night.muted, textAlign = TextAlign.Center,
         )
@@ -78,9 +79,9 @@ fun BlockScreen(
         Mascot(snapshot.score, settings.outfit, Modifier.mascotHeight(250))
         Text(line, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
-        Body("$appName is paused", align = TextAlign.Center)
+        Body(if (feedName == null) "$appName is paused" else "Only $feedName is covered. The rest of $appName works.", align = TextAlign.Center)
         Spacer(Modifier.height(28.dp))
-        BigButton("Back to focus") { onBack() }
+        BigButton(if (feedName == null) "Back to focus" else "Back to $appName") { onBack() }
         Spacer(Modifier.height(6.dp))
         QuietButton(if (reason == BlockReason.FOCUS_LOCK) "I need to get out" else "I need a short break") { onBreak() }
     }

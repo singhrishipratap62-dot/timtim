@@ -57,6 +57,11 @@ class MainActivity : ComponentActivity() {
         if (!s.onboarded) return Onboarding { GuardService.start(this) }
         var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
         var pro by rememberSaveable { mutableStateOf(false) }
+        var feeds by rememberSaveable { mutableStateOf(false) }
+        if (feeds && !pro) {
+            BackHandler { feeds = false }
+            return FeedsPage(s, snap) { feeds = false }
+        }
         if (pro) {
             BackHandler { pro = false }
             return Paywall(s) { pro = false }
@@ -77,8 +82,8 @@ class MainActivity : ComponentActivity() {
             },
         ) { pad ->
             when (tab) {
-                Tab.HOME -> Page(Modifier.padding(pad)) { Home(s, snap, openLimits = { tab = Tab.APPS }, openFocus = { tab = Tab.FOCUS }) }
-                Tab.APPS -> Limits(s, snap, Modifier.padding(pad)) { pro = true }
+                Tab.HOME -> Page(Modifier.padding(pad)) { Home(s, snap, openLimits = { tab = Tab.APPS }, openFocus = { tab = Tab.FOCUS }, openFeeds = { feeds = true }) }
+                Tab.APPS -> Limits(s, snap, Modifier.padding(pad), openFeeds = { feeds = true }) { pro = true }
                 Tab.FOCUS -> Page(Modifier.padding(pad)) { Focus(s, snap) { pro = true } }
                 Tab.ME -> Page(Modifier.padding(pad)) { Me(s, snap) { pro = true } }
             }

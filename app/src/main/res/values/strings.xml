@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_description">Your firefly and today\'s glow</string>
     <string name="widget_image">Your firefly</string>
+    <string name="feed_service_summary">Covers Reels, Shorts and other endless short videos</string>
+    <string name="feed_service_description">Lets this app notice when Reels, Shorts, Spotlight or Facebook Reels are on screen, and cover only them. It looks only inside the apps you pick, only for the part of the screen that shows short videos. It saves nothing, and nothing it sees leaves your phone. When you tap \"Back to Instagram\" it presses Back for you. You can turn it off here at any time, and your daily limits keep working without it.</string>
 </resources>

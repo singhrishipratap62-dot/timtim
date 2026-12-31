@@ -5,6 +5,7 @@ import app.glow.core.BlockDecider
 import app.glow.core.BlockInput
 import app.glow.core.BlockReason
 import app.glow.core.BreakPass
+import app.glow.core.FeedHit
 import app.glow.core.FocusSession
 import app.glow.core.GlowEngine
 import app.glow.core.GlowStage
@@ -46,11 +47,19 @@ data class Snapshot(
     val usedMinutes: Int get() = UsageCalculator.minutes(usedMs)
 }
 
+/** What should happen right now. [feed] is set when only part of an app is covered. */
+data class Verdict(val foreground: String?, val reason: BlockReason?, val feed: FeedHit? = null) {
+    val blocked: String? get() = feed?.packageName ?: foreground
+}
+
 /** Joins the pure rules in :core with what the phone reports. Safe to call from any thread. */
 class Engine(private val store: Store, private val history: History, private val device: Device) {
     private val zone: ZoneId get() = ZoneId.systemDefault()
     private val state = MutableStateFlow(Snapshot(LocalDate.now()))
     val snapshot: StateFlow<Snapshot> = state
+
+    /** Set by [app.glow.service.FeedService] while a switched-off feed is on screen. */
+    val feed = MutableStateFlow<FeedHit?>(null)
 
     private var foreground: String? = null
     private var lastEventMs = 0L
@@ -110,7 +119,7 @@ class Engine(private val store: Store, private val history: History, private val
 
     /** Cheap check, once a second: which app is open, and should it be blocked? */
     @Synchronized
-    fun check(): Pair<String?, BlockReason?> {
+    fun check(): Verdict {
         val now = System.currentTimeMillis()
         val from = if (lastEventMs == 0L) now - LOOK_BACK_MS else lastEventMs - 2_000
         val ev = device.events(from, now)
@@ -120,7 +129,12 @@ class Engine(private val store: Store, private val history: History, private val
             neverBlock = device.neverBlock()
             neverBlockAt = now
         }
-        return foreground to BlockDecider.decide(input(store.now, foreground, state.value.usedMs))
+        val i = input(store.now, foreground, state.value.usedMs)
+        BlockDecider.decide(i)?.let { return Verdict(foreground, it) }
+        // The feed was seen on screen, which is fresher news than Android's usage record
+        val hit = feed.value ?: return Verdict(foreground, null)
+        val reason = BlockDecider.decideFeed(i.copy(foreground = hit.packageName))
+        return Verdict(foreground, reason, hit.takeIf { reason != null })
     }
 
     /** True when the open app counts against today's budget, so the time should be re-read soon. */

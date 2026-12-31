@@ -6,7 +6,9 @@ import android.graphics.PixelFormat
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
+import android.util.DisplayMetrics
 import android.util.Log
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
@@ -20,11 +22,17 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.glow.core.BlockReason
+import app.glow.core.FeedHit
+import app.glow.core.Feeds
 import app.glow.core.Lines
 import app.glow.graph
 import app.glow.ui.BlockScreen
 import app.glow.ui.BreakActivity
 import app.glow.ui.GlowTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 
 /** The full-screen block window. Ads and purchases never happen here, only inside [BreakActivity]. */
@@ -34,9 +42,19 @@ class BlockOverlay(private val context: Context) {
     private val quiet = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).build()
     private var root: Root? = null
     private var showing: Pair<String, BlockReason>? = null
+    private var params: WindowManager.LayoutParams? = null
+    private val scope = MainScope()
+    private var leaving: Job? = null
 
-    fun show(pkg: String, reason: BlockReason) {
-        if (showing == pkg to reason && root != null) return
+    /** With [feed] only that part of the app is covered, and the app underneath keeps the Back button. */
+    fun show(pkg: String, reason: BlockReason, feed: FeedHit? = null) {
+        val height = heightFor(feed)
+        val old = root
+        val p0 = params
+        if (old != null && p0 != null && showing == pkg to reason && (p0.flags and NOT_FOCUSABLE != 0) == (feed != null)) {
+            if (p0.height != height) { p0.height = height; runCatching { windows.updateViewLayout(old, p0) } }
+            return
+        }
         hide()
         val g = context.graph
         if (!g.device.canDrawOver()) return
@@ -49,7 +67,8 @@ class BlockOverlay(private val context: Context) {
                 BlockScreen(
                     appName = g.device.label(pkg), reason = reason, snapshot = snap, settings = s,
                     line = Lines.render(line, snap.score), stamp = g.device::stamp,
-                    onBack = ::goHome,
+                    feedName = feed?.let { Feeds.byKey(it.key)?.feedName },
+                    onBack = { if (feed == null) goHome() else leaveFeed() },
                     onBreak = {
                         context.startActivity(BreakActivity.intent(context, pkg, reason).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     },
@@ -57,11 +76,13 @@ class BlockOverlay(private val context: Context) {
             }
         }
         val p = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT, height,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+                (if (feed != null) NOT_FOCUSABLE else 0),
             PixelFormat.OPAQUE,
         )
+        p.gravity = Gravity.TOP
         // Cover the strips behind the clock and the navigation bar too; the screen keeps its own content clear of them
         if (Build.VERSION.SDK_INT >= 30) {
             p.fitInsetsTypes = 0
@@ -72,6 +93,7 @@ class BlockOverlay(private val context: Context) {
             windows.addView(view, p)
             root = view
             showing = pkg to reason
+            params = p
             // Most players pause when something else takes the sound, so a Reel does not talk on behind the screen
             audio.requestAudioFocus(quiet)
         } catch (e: RuntimeException) {
@@ -84,9 +106,31 @@ class BlockOverlay(private val context: Context) {
         val v = root ?: return
         root = null
         showing = null
+        params = null
+        leaving?.cancel()
         runCatching { windows.removeView(v) }
         v.stop()
         audio.abandonAudioFocusRequest(quiet)
+    }
+
+    private fun heightFor(feed: FeedHit?): Int {
+        val m = DisplayMetrics()
+        @Suppress("DEPRECATION") // the replacement needs API 30
+        windows.defaultDisplay.getRealMetrics(m)
+        return if (feed == null || feed.coverTo >= m.heightPixels) WindowManager.LayoutParams.MATCH_PARENT else feed.coverTo
+    }
+
+    /** Presses Back inside the app, which leaves the feed. If the app won't go, the home screen always works. */
+    private fun leaveFeed() {
+        if (leaving?.isActive == true) return
+        leaving = scope.launch {
+            repeat(2) {
+                if (!FeedService.back()) return@repeat
+                // The guard closes this window, and with it this job, as soon as the feed is gone
+                delay(LEAVE_MS)
+            }
+            goHome()
+        }
     }
 
     /** Goes home. The window closes by itself once Android reports that the home screen is open. */
@@ -122,5 +166,9 @@ class BlockOverlay(private val context: Context) {
         }
     }
 
-    private companion object { const val RECENT = 12 }
+    private companion object {
+        const val RECENT = 12
+        const val LEAVE_MS = 1_500L
+        const val NOT_FOCUSABLE = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+    }
 }

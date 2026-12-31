@@ -1,6 +1,6 @@
 package app.glow.core
 
-enum class LineTag { ANY, EXAM, WORK, NIGHT, LOW, LOCK, BUDGET }
+enum class LineTag { ANY, EXAM, WORK, NIGHT, LOW, LOCK, BUDGET, FEED }
 
 data class Line(val text: String, val tag: LineTag)
 
@@ -92,6 +92,15 @@ object Lines {
             "Aaj ka kota khatam. Ab roshni bachate hain.",
             "Limit tumne chuni thi. Main bas yaad dila raha hoon.",
             "Itna screen time kaafi tha. Ab thoda real time.",
+        ) + of(
+            LineTag.FEED,
+            "Yeh gali band hai. Baaki app mein aaram se ghoomo.",
+            "Message dekhne aaye the na? Woh khula hai.",
+            "Swipe karne ko kuch nahi hai yahan. Sirf main hoon.",
+            "Agli video bhi pichhli jaisi hi thi.",
+            "Yeh feed kabhi khatam nahi hoti, toh maine hi khatam kar di.",
+            "Jo dhoondhne aaye the, woh search mein milega.",
+            "Ek aur video, phir ek ghanta. Yeh kahani suni hui hai.",
         )
 
     /** Lines that fit the moment, most specific first, plus the general ones. */
@@ -99,6 +108,7 @@ object Lines {
         val tags = buildSet {
             if (reason == BlockReason.FOCUS_LOCK) add(LineTag.LOCK)
             if (reason == BlockReason.BUDGET_SPENT) add(LineTag.BUDGET)
+            if (reason == BlockReason.SHORT_FEED) add(LineTag.FEED)
             if (hour >= 23 || hour < 5) add(LineTag.NIGHT)
             if (stage == GlowStage.DIM || stage == GlowStage.EMBER) add(LineTag.LOW)
             when (goal) {
@@ -106,7 +116,8 @@ object Lines {
                 Goal.WORK -> add(LineTag.WORK)
                 Goal.LESS_SCROLL -> Unit
             }
-            if (reason != BlockReason.FOCUS_LOCK) add(LineTag.ANY)
+            // The general lines are about closing the whole app, which is not what happens to a feed
+            if (reason != BlockReason.FOCUS_LOCK && reason != BlockReason.SHORT_FEED) add(LineTag.ANY)
         }
         return all.filter { it.tag in tags }
     }

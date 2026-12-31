@@ -32,10 +32,18 @@ data class Settings(
     val recentLines: List<String> = emptyList(),
     /** First day with tracking on, epoch day. Days before it are never judged. */
     val since: Long = 0,
+    /** They read what the accessibility access is for and tapped "I agree". */
+    val feedConsent: Boolean = false,
+    /** Keys of the switched-off feeds, see [app.glow.core.Feeds]. */
+    val feeds: Set<String> = emptySet(),
+    /** Rules that did not find their feed, as "key:rule version:app version", and the ones they were told about. */
+    val feedBroken: Set<String> = emptySet(),
+    val feedTold: Set<String> = emptySet(),
 ) {
+    val feedsOn: Boolean get() = feedConsent && feeds.isNotEmpty()
     val ageOrYoung: AgeBand get() = age ?: AgeBand.UNDER_18
     /** The background service runs only when the person agreed to it and gave it something to guard. */
-    val needsGuard: Boolean get() = onboarded && disclosureAccepted && (apps.isNotEmpty() || session != null)
+    val needsGuard: Boolean get() = onboarded && disclosureAccepted && (apps.isNotEmpty() || session != null || feedsOn)
 }
 
 /**
@@ -68,6 +76,10 @@ class Store(context: Context) {
             putStringSet("redeemed", next.redeemed)
             putString("lines", next.recentLines.joinToString("\n"))
             putLong("since", next.since)
+            putBoolean("feedConsent", next.feedConsent)
+            putString("feeds", next.feeds.joinToString("\n"))
+            putString("feedBroken", next.feedBroken.joinToString("\n"))
+            putString("feedTold", next.feedTold.joinToString("\n"))
         }
         state.value = next
     }
@@ -93,5 +105,9 @@ class Store(context: Context) {
         redeemed = prefs.getStringSet("redeemed", emptySet()).orEmpty().toSet(),
         recentLines = lines("lines"),
         since = prefs.getLong("since", 0),
+        feedConsent = prefs.getBoolean("feedConsent", false),
+        feeds = lines("feeds").toSet(),
+        feedBroken = lines("feedBroken").toSet(),
+        feedTold = lines("feedTold").toSet(),
     )
 }
