@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.util.Log
 import android.view.KeyEvent
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.AbstractComposeView
@@ -73,7 +74,11 @@ class BlockOverlay(private val context: Context) {
             root = view
             showing = pkg to reason
             // Light clock and battery icons, whatever the app underneath asked for
-            if (Build.VERSION.SDK_INT >= 30) view.windowInsetsController?.setSystemBarsAppearance(0, LIGHT_BARS)
+            if (Build.VERSION.SDK_INT >= 30) {
+                view.windowInsetsController?.setSystemBarsAppearance(
+                    0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                )
+            }
             // Most players pause when something else takes the sound, so a Reel does not talk on behind the screen
             audio.requestAudioFocus(quiet)
         } catch (e: RuntimeException) {
@@ -124,8 +129,5 @@ class BlockOverlay(private val context: Context) {
         }
     }
 
-    private companion object {
-        const val RECENT = 12
-        const val LIGHT_BARS = 8 or 16 // WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS and _NAVIGATION_BARS
-    }
+    private companion object { const val RECENT = 12 }
 }
