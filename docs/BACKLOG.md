@@ -43,4 +43,4 @@ Take the first open task whose needs are met. Move finished ones to the bottom w
 | Id | Task | Proof |
 |---|---|---|
 | T-14 | Store pictures: icon, banner and five phone pictures in `docs/store/` | Made from the screens of the build at `19d1de3` |
-| T-26 | Help note when Android greys out the access switches | `RestrictedSettings.kt`, a rule test and the end-to-end test `g_helpWhenTheSwitchIsGreyedOut` |
+| T-27 | Help note when Android greys out the access switches | `RestrictedSettings.kt`, a rule test and the end-to-end test `g_helpWhenTheSwitchIsGreyedOut` |
