@@ -1,0 +1,14 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"; java -version; ls -l /dev/kvm
