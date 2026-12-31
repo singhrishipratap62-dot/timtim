@@ -21,6 +21,7 @@ import app.glow.core.FeedRule
 import app.glow.core.Feeds
 import app.glow.data.Settings
 import app.glow.graph
+import app.glow.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,7 +35,8 @@ import kotlinx.coroutines.launch
  *
  * What it may do is kept as small as we can make it: Android sends it news only from the apps the
  * person picked, it asks those apps only for the few parts named in the rule files, it keeps and logs
- * nothing it sees, and the only thing it ever presses is Back.
+ * nothing it sees, and it does two things only: it presses Back, and, for people who said yes to that as
+ * well, it closes the floating video of an app that is blocked right now.
  */
 class FeedService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -47,6 +49,8 @@ class FeedService : AccessibilityService() {
     private val health = HashMap<String, FeedHealth>()
     private var lastLook = 0L
     private val lookJob = Runnable { look() }
+    /** Floating windows we asked to close, and how often. Android gives each new one a new number. */
+    private val asked = HashMap<Int, Int>()
 
     override fun onServiceConnected() {
         instance = this
@@ -99,6 +103,22 @@ class FeedService : AccessibilityService() {
             if (!GuardService.running) GuardService.start(this)
             // Leaving an app sends us nothing, so keep checking that the feed is still there
             lookSoon(RECHECK_MS)
+        }
+    }
+
+    /** Reads one thing from a floating window: which app it belongs to. */
+    private fun closeBlockedFloating() {
+        val floating = windows.filter { it.isInPictureInPictureMode }
+        asked.keys.retainAll(floating.map { it.id }.toSet())
+        for (w in floating) {
+            val times = asked[w.id] ?: 0
+            if (times >= MAX_ASKS) continue
+            val root = w.root ?: continue
+            val pkg = root.packageName?.toString() ?: continue
+            if (!graph.engine.blocks(pkg)) continue
+            asked[w.id] = times + 1
+            // Android lets accessibility services close these the way a person does by dragging it away
+            Log.i(TAG, "Closing a floating video: ${root.performAction(AccessibilityNodeInfo.ACTION_DISMISS)}")
         }
     }
 
@@ -157,9 +177,9 @@ class FeedService : AccessibilityService() {
         NOTE_ID + Feeds.keys.indexOf(rule.key),
         NotificationCompat.Builder(this, App.CHANNEL_NEWS)
             .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle("I can't see ${rule.feedName} in ${rule.appName} right now")
-            .setContentText("The app may have changed, so it stays open for now.")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("${rule.appName} may have changed, so ${rule.feedName} stays open for now. Everything else still works. You can limit the whole app until an update fixes it."))
+            .setContentTitle(tr(R.string.feed_missing_title, rule.feedName, rule.appName))
+            .setContentText(tr(R.string.feed_missing_short))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(tr(R.string.feed_missing_long, rule.appName, rule.feedName)))
             .setContentIntent(GuardService.openApp(this))
             .setAutoCancel(true)
             .build(),
@@ -182,6 +202,7 @@ class FeedService : AccessibilityService() {
         private const val GAP_MS = 250L
         private const val RECHECK_MS = 1_000L
         private const val MAX_WINDOWS = 12
+        private const val MAX_ASKS = 3
         private const val EVENTS = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or AccessibilityEvent.TYPE_VIEW_SCROLLED
 
@@ -195,6 +216,12 @@ class FeedService : AccessibilityService() {
         fun lookAgain(pkg: String?) {
             val s = instance ?: return
             s.worker.post { if (s.rules.containsKey(pkg) && SystemClock.uptimeMillis() - s.lastLook > RECHECK_MS) s.lookSoon() }
+        }
+
+        /** Call while a block is running and the person asked for this. */
+        fun closeFloating() {
+            val s = instance ?: return
+            s.worker.post { runCatching { s.closeBlockedFloating() }.onFailure { Log.w(TAG, "Could not close it", it) } }
         }
 
         /** Gives the access back to Android. Turning it on again takes a visit to Android's settings. */

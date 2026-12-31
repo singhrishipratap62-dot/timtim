@@ -9,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,17 +19,20 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import app.glow.BuildConfig
+import app.glow.R
 import app.glow.core.GlowStage
 import app.glow.core.MascotScene
 import app.glow.core.Outfit
+import app.glow.tr
 
 fun stageText(stage: GlowStage): String = when (stage) {
-    GlowStage.BRIGHT -> "Full glow"
-    GlowStage.STEADY -> "Steady glow"
-    GlowStage.FLICKER -> "Flickering"
-    GlowStage.DIM -> "Dim"
-    GlowStage.EMBER -> "Almost out"
+    GlowStage.BRIGHT -> tr(R.string.stage_bright)
+    GlowStage.STEADY -> tr(R.string.stage_steady)
+    GlowStage.FLICKER -> tr(R.string.stage_flicker)
+    GlowStage.DIM -> tr(R.string.stage_dim)
+    GlowStage.EMBER -> tr(R.string.stage_ember)
 }
 
 /** Up to [max] dp tall, and smaller on a short phone, so that the buttons under the mascot stay in view. */
@@ -43,7 +45,7 @@ fun Modifier.mascotHeight(max: Int): Modifier =
 fun Mascot(score: Int, outfit: Outfit, modifier: Modifier = Modifier, animate: Boolean = true) {
     val context = LocalContext.current
     val moving = animate && remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
-    val label = "${BuildConfig.MASCOT} the firefly, ${stageText(GlowStage.of(score)).lowercase()}"
+    val label = tr(R.string.mascot_label, BuildConfig.MASCOT, stageText(GlowStage.of(score)).lowercase())
     val described = modifier.semantics { contentDescription = label }
     if (moving) {
         val phase by rememberInfiniteTransition(label = "mascot").animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "phase")

@@ -24,10 +24,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.glow.R
 import app.glow.Snapshot
 import app.glow.core.BlockReason
 import app.glow.core.Stamp
 import app.glow.data.Settings
+import app.glow.tr
 import kotlinx.coroutines.delay
 
 /** A value that re-reads itself every second, for countdowns. */
@@ -67,11 +69,11 @@ fun BlockScreen(
     ) {
         Text(
             when (reason) {
-                BlockReason.FOCUS_LOCK -> "Focus lock is on"
-                BlockReason.FOCUS_SESSION -> "You're in a focus session"
-                BlockReason.FOCUS_WINDOW -> "These are your focus hours"
-                BlockReason.BUDGET_SPENT -> "Today's ${minutesText(settings.budgetMinutes)} are used up"
-                BlockReason.SHORT_FEED -> "You switched off ${feedName ?: "short videos"}"
+                BlockReason.FOCUS_LOCK -> tr(R.string.block_locked)
+                BlockReason.FOCUS_SESSION -> tr(R.string.block_session)
+                BlockReason.FOCUS_WINDOW -> tr(R.string.block_hours)
+                BlockReason.BUDGET_SPENT -> tr(R.string.block_budget, minutesText(settings.budgetMinutes))
+                BlockReason.SHORT_FEED -> tr(R.string.block_feed, feedName ?: tr(R.string.short_videos))
             },
             style = MaterialTheme.typography.titleMedium, color = Night.muted, textAlign = TextAlign.Center,
         )
@@ -79,10 +81,10 @@ fun BlockScreen(
         Mascot(snapshot.score, settings.outfit, Modifier.mascotHeight(250))
         Text(line, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
-        Body(if (feedName == null) "$appName is paused" else "Only $feedName is covered. The rest of $appName works.", align = TextAlign.Center)
+        Body(if (feedName == null) tr(R.string.block_app_paused, appName) else tr(R.string.block_feed_only, feedName, appName), align = TextAlign.Center)
         Spacer(Modifier.height(28.dp))
-        BigButton(if (feedName == null) "Back to focus" else "Back to $appName") { onBack() }
+        BigButton(if (feedName == null) tr(R.string.back_to_focus) else tr(R.string.back_to_app, appName)) { onBack() }
         Spacer(Modifier.height(6.dp))
-        QuietButton(if (reason == BlockReason.FOCUS_LOCK) "I need to get out" else "I need a short break") { onBreak() }
+        QuietButton(if (reason == BlockReason.FOCUS_LOCK) tr(R.string.get_out) else tr(R.string.short_break)) { onBreak() }
     }
 }

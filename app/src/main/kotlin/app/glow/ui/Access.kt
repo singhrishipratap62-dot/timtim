@@ -19,9 +19,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import app.glow.R
+import app.glow.theApp
 import app.glow.core.RestrictedSettings
 import app.glow.graph
 import app.glow.service.FeedService
+import app.glow.tr
 
 data class AccessState(val usage: Boolean, val overlay: Boolean, val notes: Boolean, val battery: Boolean, val showRestrictedHelp: Boolean) {
     val essentials get() = usage && overlay
@@ -62,7 +65,7 @@ fun rememberFeedAccess(): FeedAccess {
 
 private fun Context.open(vararg tries: Intent) {
     for (i in tries) if (runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
-    Toast.makeText(this, "Please open Android Settings and search for it there", Toast.LENGTH_LONG).show()
+    Toast.makeText(this, tr(R.string.settings_not_found), Toast.LENGTH_LONG).show()
 }
 
 private fun Context.openAccess(vararg tries: Intent) {
@@ -80,6 +83,12 @@ fun openFeedAccess(c: Context) {
     val list = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", me)
         .putExtra(":settings:show_fragment_args", android.os.Bundle().apply { putString(":settings:fragment_args_key", me) })
     c.openAccess(list, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+}
+
+/** Android 13 and up keep a language per app. Before that the app follows the phone. */
+fun canPickLanguage(): Boolean = Build.VERSION.SDK_INT >= 33 && theApp.resources.getBoolean(R.bool.more_languages)
+fun openLanguage(c: Context) {
+    if (Build.VERSION.SDK_INT >= 33) c.open(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:${c.packageName}")))
 }
 
 /** The app's own settings page: the person sets battery use to "Unrestricted" there. We never ask to be exempt with a pop-up. */

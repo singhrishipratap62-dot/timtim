@@ -8,6 +8,7 @@ import android.widget.RemoteViews
 import app.glow.R
 import app.glow.graph
 import app.glow.service.GuardService
+import app.glow.tr
 import app.glow.ui.MascotCanvas
 import app.glow.ui.minutesText
 
@@ -35,7 +36,7 @@ class GlowWidget : AppWidgetProvider() {
             val v = RemoteViews(context.packageName, R.layout.widget).apply {
                 setImageViewBitmap(R.id.widget_mascot, MascotCanvas.bitmap(snap.score, s.outfit, 240, 280))
                 setTextViewText(R.id.widget_title, "${snap.score}%")
-                setTextViewText(R.id.widget_sub, if (!snap.tracking) "Tap to set up" else if (left == 0) "Limit used up" else "${minutesText(left)} left")
+                setTextViewText(R.id.widget_sub, if (!snap.tracking) tr(R.string.widget_set_up) else if (left == 0) tr(R.string.widget_done) else tr(R.string.widget_left, minutesText(left)))
                 setOnClickPendingIntent(R.id.widget_root, GuardService.openApp(context))
             }
             m.updateAppWidget(ids, v)

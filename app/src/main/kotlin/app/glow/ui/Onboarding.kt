@@ -24,19 +24,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.glow.BuildConfig
+import app.glow.R
 import app.glow.core.AgeBand
 import app.glow.core.Budget
+import app.glow.core.GlowStage
 import app.glow.core.Goal
+import app.glow.core.Lines
 import app.glow.core.Outfit
+import app.glow.core.Talk
 import app.glow.graph
+import app.glow.tr
 import java.time.LocalDate
 
 private const val LAST = 5
 
 fun goalText(g: Goal) = when (g) {
-    Goal.EXAM -> "Prepare for an exam" to "JEE, NEET, UPSC, boards, anything"
-    Goal.WORK -> "Get work done" to "Fewer check-ins, longer stretches"
-    Goal.LESS_SCROLL -> "Just scroll less" to "Get the evening back"
+    Goal.EXAM -> tr(R.string.goal_exam) to tr(R.string.goal_exam_text)
+    Goal.WORK -> tr(R.string.goal_work) to tr(R.string.goal_work_text)
+    Goal.LESS_SCROLL -> tr(R.string.goal_less) to tr(R.string.goal_less_text)
 }
 
 @Composable
@@ -54,52 +59,54 @@ fun Onboarding(done: () -> Unit) {
             when (step) {
                 0 -> {
                     Mascot(92, Outfit.PLAIN, Modifier.fillMaxWidth().height(250.dp))
-                    Text("Namaste, main ${BuildConfig.MASCOT}", style = MaterialTheme.typography.headlineMedium)
-                    Text("I'm a firefly, and I glow when you're off the feed. The more you scroll, the dimmer I get.", style = MaterialTheme.typography.bodyLarge, color = Night.muted)
-                    Text("Pick the apps that eat your day. I'll stand at the door.", style = MaterialTheme.typography.bodyLarge, color = Night.muted)
+                    Text(tr(R.string.hello_title, BuildConfig.MASCOT), style = MaterialTheme.typography.headlineMedium)
+                    Text(tr(R.string.hello_text), style = MaterialTheme.typography.bodyLarge, color = Night.muted)
+                    Text(tr(R.string.hello_text_2), style = MaterialTheme.typography.bodyLarge, color = Night.muted)
                 }
                 1 -> {
-                    Head("What do you want more time for?", "I'll choose my words to match.")
+                    Head(tr(R.string.goal_ask), tr(R.string.goal_ask_text))
                     Goal.entries.forEach { g -> val (t, b) = goalText(g); Pick(t, b, s.goal == g) { store.update { it.copy(goal = g) } } }
+                    Title(tr(R.string.talk_ask), Modifier.padding(top = 10.dp))
+                    TalkPicker(s.talk) { x -> store.update { it.copy(talk = x) } }
                 }
                 2 -> {
-                    Head("Are you 18 or older?", "Some features, like paying to break a lock, are for adults only. It stays on this phone.")
-                    Pick("Yes, 18 or older", null, s.age == AgeBand.ADULT) { store.update { it.copy(age = AgeBand.ADULT) } }
-                    Pick("No, under 18", null, s.age == AgeBand.UNDER_18) { store.update { it.copy(age = AgeBand.UNDER_18) } }
+                    Head(tr(R.string.age_ask), tr(R.string.age_text))
+                    Pick(tr(R.string.age_yes), null, s.age == AgeBand.ADULT) { store.update { it.copy(age = AgeBand.ADULT) } }
+                    Pick(tr(R.string.age_no), null, s.age == AgeBand.UNDER_18) { store.update { it.copy(age = AgeBand.UNDER_18) } }
                 }
                 3 -> {
-                    Head("How much is enough for a day?", "This is one shared limit for all the apps you pick. You can change it later.")
+                    Head(tr(R.string.budget_ask), tr(R.string.budget_text))
                     BudgetPicker(s.budgetMinutes) { m -> store.update { it.copy(budgetMinutes = m) } }
                 }
                 4 -> {
-                    Head("Before I start watching", "Please read this one.")
+                    Head(tr(R.string.consent_title), tr(R.string.consent_read))
                     Card {
-                        Title("What ${BuildConfig.APP_NAME} looks at")
-                        Body("${BuildConfig.APP_NAME} reads which apps are on your phone, which app is open and how long you use each one. It needs this to count your limit and to show the block screen at the right time, also when ${BuildConfig.APP_NAME} is closed.")
+                        Title(tr(R.string.consent_looks_title, BuildConfig.APP_NAME))
+                        Body(tr(R.string.consent_looks_text, BuildConfig.APP_NAME, BuildConfig.APP_NAME))
                         Spacer(Modifier.height(10.dp))
-                        Title("Where it goes")
-                        Body("Nowhere. Your app list and app use stay on this phone. We have no server for them, and this never looks inside your apps or messages.")
+                        Title(tr(R.string.consent_goes_title))
+                        Body(tr(R.string.consent_goes_text))
                         Spacer(Modifier.height(10.dp))
-                        Title("What does use the internet")
-                        Body("Google shows the ads and handles payments. RevenueCat, a payment service, checks if you have Pro. None of them get your app list or app use from us.")
+                        Title(tr(R.string.consent_net_title))
+                        Body(tr(R.string.consent_net_text))
                     }
                 }
                 5 -> {
-                    Head("Two switches, then we're set", "Android asks you to turn these on yourself.")
+                    Head(tr(R.string.access_title), tr(R.string.access_text))
                     AccessList(access)
                 }
             }
         }
         when (step) {
             4 -> {
-                BigButton("I agree, continue") { store.update { it.copy(disclosureAccepted = true) }; step++ }
-                QuietButton("No, go back", Modifier.fillMaxWidth()) { step-- }
+                BigButton(tr(R.string.consent_yes)) { store.update { it.copy(disclosureAccepted = true) }; step++ }
+                QuietButton(tr(R.string.consent_no), Modifier.fillMaxWidth()) { step-- }
             }
             LAST -> {
-                BigButton(if (access.essentials) "Choose my apps" else "Turn on both to continue", enabled = access.essentials) { finish(store, done) }
-                if (!access.essentials) QuietButton("Look around first", Modifier.fillMaxWidth()) { finish(store, done) }
+                BigButton(if (access.essentials) tr(R.string.choose_my_apps) else tr(R.string.turn_on_both), enabled = access.essentials) { finish(store, done) }
+                if (!access.essentials) QuietButton(tr(R.string.look_around), Modifier.fillMaxWidth()) { finish(store, done) }
             }
-            else -> BigButton(if (step == 0) "Let's start" else "Next", enabled = step != 2 || s.age != null) { step++ }
+            else -> BigButton(if (step == 0) tr(R.string.lets_start) else tr(R.string.next), enabled = step != 2 || s.age != null) { step++ }
         }
     }
 }
@@ -121,6 +128,12 @@ fun Pick(title: String, sub: String?, on: Boolean, click: () -> Unit) = Card(col
     if (sub != null) Body(sub, color = if (on) Night.sky else Night.muted)
 }
 
+/** Only what the mascot says. The buttons and pages follow the phone's language. */
+@Composable
+fun TalkPicker(now: Talk, set: (Talk) -> Unit) = Talk.entries.forEach { x ->
+    Pick(if (x == Talk.HINGLISH) "Hinglish" else "English", Lines.mood(x, GlowStage.BRIGHT), now == x) { set(x) }
+}
+
 @Composable
 fun BudgetPicker(minutes: Int, set: (Int) -> Unit) = Card {
     Text(minutesText(minutes), style = MaterialTheme.typography.displayMedium, color = Night.amber)
@@ -128,7 +141,7 @@ fun BudgetPicker(minutes: Int, set: (Int) -> Unit) = Card {
         minutes.toFloat(), { set(Budget.clamp(it.toInt())) },
         valueRange = Budget.MIN_MINUTES.toFloat()..Budget.MAX_MINUTES.toFloat(),
     )
-    Body("a day, from ${minutesText(Budget.MIN_MINUTES)} to ${minutesText(Budget.MAX_MINUTES)}")
+    Body(tr(R.string.budget_range, minutesText(Budget.MIN_MINUTES), minutesText(Budget.MAX_MINUTES)))
 }
 
 @Composable
@@ -136,10 +149,10 @@ fun AccessList(a: AccessState) {
     val c = LocalContext.current
     val askNotes = rememberNotificationAsk()
     if (a.showRestrictedHelp) RestrictedHelp()
-    Switch("Usage access", "Lets me count your time. Find ${BuildConfig.APP_NAME} in the list and allow it.", a.usage, true) { openUsageAccess(c) }
-    Switch("Display over other apps", "Lets me show the block screen on top of the app you opened.", a.overlay, true) { openOverlayAccess(c) }
-    Switch("Notifications", "Shows time left and tells you when a session is done.", a.notes, false, askNotes)
-    Switch("Unrestricted battery", "Stops the phone from putting me to sleep. Open the battery row and choose Unrestricted or Always allow.", a.battery, false) { openAppSettings(c) }
+    Switch(tr(R.string.usage_access), tr(R.string.usage_access_text, BuildConfig.APP_NAME), a.usage, true) { openUsageAccess(c) }
+    Switch(tr(R.string.overlay_access), tr(R.string.overlay_access_text), a.overlay, true) { openOverlayAccess(c) }
+    Switch(tr(R.string.notes_access), tr(R.string.notes_access_text), a.notes, false, askNotes)
+    Switch(tr(R.string.battery_access), tr(R.string.battery_access_text), a.battery, false) { openAppSettings(c) }
 }
 
 /** Shown after a visit to Android's settings that left the access off. See [app.glow.core.RestrictedSettings]. */
@@ -147,15 +160,15 @@ fun AccessList(a: AccessState) {
 fun RestrictedHelp() {
     val c = LocalContext.current
     Card(color = Night.raised) {
-        Title("Was the switch greyed out?")
-        Body("Android does that to apps that didn't come from the Play Store. To allow it:")
+        Title(tr(R.string.restricted_title))
+        Body(tr(R.string.restricted_text))
         Column(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(6.dp)) {
-            Body("1. Open ${BuildConfig.APP_NAME}'s info page with the button below.", color = Night.text)
-            Body("2. Tap the three dots at the top, then \"Allow restricted settings\".", color = Night.text)
-            Body("3. Come back here and turn the access on.", color = Night.text)
+            Body(tr(R.string.restricted_1, BuildConfig.APP_NAME), color = Night.text)
+            Body(tr(R.string.restricted_2), color = Night.text)
+            Body(tr(R.string.restricted_3), color = Night.text)
         }
-        SoftButton("Open the info page") { openAppSettings(c) }
-        Body("No three dots? Try to turn the access on first, then look again.", Modifier.padding(top = 10.dp))
+        SoftButton(tr(R.string.restricted_open)) { openAppSettings(c) }
+        Body(tr(R.string.restricted_none), Modifier.padding(top = 10.dp))
     }
 }
 
@@ -164,5 +177,5 @@ private fun Switch(title: String, why: String, on: Boolean, needed: Boolean, cli
     Card(onClick = if (on) null else click) {
         Title((if (on) "✓  " else "") + title)
         Body(why)
-        if (!on) Body(if (needed) "Needed. Tap to open" else "Recommended. Tap to open", color = if (needed) Night.amber else Night.mint)
+        if (!on) Body(if (needed) tr(R.string.access_needed) else tr(R.string.access_optional), color = if (needed) Night.amber else Night.mint)
     }

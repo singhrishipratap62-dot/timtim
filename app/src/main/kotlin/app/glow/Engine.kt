@@ -14,6 +14,8 @@ import app.glow.core.PassLedger
 import app.glow.core.Plan
 import app.glow.core.Pledge
 import app.glow.core.BreakPolicy
+import app.glow.core.Recap
+import app.glow.core.RecapDay
 import app.glow.core.StreakEngine
 import app.glow.core.StreakState
 import app.glow.core.UsageCalculator
@@ -27,6 +29,7 @@ import app.glow.data.summary
 import app.glow.device.Device
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -42,6 +45,8 @@ data class Snapshot(
     val rule: BlockReason? = null,
     val tracking: Boolean = false,
     val week: List<History.Day> = emptyList(),
+    /** The week that just ended. Only set on [Engine.recapDay], and only with enough days to say something. */
+    val recap: Recap? = null,
 ) {
     val stage: GlowStage get() = GlowStage.of(score)
     val usedMinutes: Int get() = UsageCalculator.minutes(usedMs)
@@ -60,6 +65,9 @@ class Engine(private val store: Store, private val history: History, private val
 
     /** Set by [app.glow.service.FeedService] while a switched-off feed is on screen. */
     val feed = MutableStateFlow<FeedHit?>(null)
+
+    /** The day the weekly recap shows on the home page. Only tests change it. */
+    internal var recapDay = DayOfWeek.SUNDAY
 
     private var foreground: String? = null
     private var lastEventMs = 0L
@@ -112,6 +120,7 @@ class Engine(private val store: Store, private val history: History, private val
             rule = BlockDecider.activeRule(input(s, null, used)),
             tracking = tracking,
             week = (6 downTo 0L).map { back -> days.firstOrNull { it.day == today.minusDays(back) } ?: History.Day(today.minusDays(back), 0, 0, false, 0, 0) },
+            recap = if (today.dayOfWeek == recapDay) Recap.of(days.map { RecapDay(it.summary(), it.sessions) }, today) else null,
         )
         state.value = snap
         return snap
@@ -139,6 +148,10 @@ class Engine(private val store: Store, private val history: History, private val
 
     /** True when the open app counts against today's budget, so the time should be re-read soon. */
     fun isChosen(pkg: String?): Boolean = pkg != null && pkg in Plan.activeApps(store.now.apps, store.now.isPro)
+
+    /** Would [pkg] be blocked if it were open right now? For its floating video, which is never the open app. */
+    @Synchronized
+    fun blocks(pkg: String): Boolean = BlockDecider.decide(input(store.now, pkg, state.value.usedMs)) != null
 
     private fun input(s: Settings, pkg: String?, usedMs: Long): BlockInput {
         val stamp = device.stamp()

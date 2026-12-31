@@ -3,6 +3,7 @@ package app.glow
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.res.Configuration
 import app.glow.data.History
 import app.glow.data.Store
 import app.glow.device.Device
@@ -30,11 +31,22 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        theApp = this
         graph = Graph(this)
+        nameChannels()
+    }
+
+    /** The language can change while we run, and Android keeps the old channel names until told. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        nameChannels()
+    }
+
+    private fun nameChannels() {
         getSystemService(NotificationManager::class.java).createNotificationChannels(
             listOf(
-                NotificationChannel(CHANNEL_GUARD, "Limits running", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
-                NotificationChannel(CHANNEL_NEWS, "Focus finished", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_GUARD, tr(R.string.channel_guard), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+                NotificationChannel(CHANNEL_NEWS, tr(R.string.channel_news), NotificationManager.IMPORTANCE_DEFAULT),
             ),
         )
     }

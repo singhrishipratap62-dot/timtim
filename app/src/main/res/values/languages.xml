@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- True when the build carries more than English. Test builds do, see app/src/debug/res. -->
+    <bool name="more_languages">false</bool>
+</resources>

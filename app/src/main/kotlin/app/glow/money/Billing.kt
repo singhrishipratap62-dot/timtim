@@ -4,9 +4,11 @@ import android.app.Activity
 import android.app.Application
 import android.util.Log
 import app.glow.BuildConfig
+import app.glow.R
 import app.glow.core.PassLedger
 import app.glow.core.Plan
 import app.glow.core.Pledge
+import app.glow.tr
 import com.revenuecat.purchases.CustomerInfo
 import com.revenuecat.purchases.ProductType
 import com.revenuecat.purchases.PurchaseParams
@@ -92,7 +94,7 @@ class RevenueCatBilling(app: Application, private val onPro: (Boolean) -> Unit) 
         val product = products[productId]
         if (product == null) {
             load()
-            return result(BuyResult.Failed("Prices have not loaded yet. Check your internet and try again."))
+            return result(BuyResult.Failed(tr(R.string.buy_prices_missing)))
         }
         sdk.purchaseWith(
             PurchaseParams.Builder(activity, product).build(),
@@ -133,6 +135,6 @@ object NoBilling : Billing {
     override val passes: StateFlow<List<PassLedger.Purchase>> = MutableStateFlow(emptyList())
     override val available = false
     override val simulated = false
-    override fun buy(activity: Activity, productId: String, result: (BuyResult) -> Unit) = result(BuyResult.Failed("Purchases are not set up in this version."))
-    override fun restore(result: (BuyResult) -> Unit) = result(BuyResult.Failed("Purchases are not set up in this version."))
+    override fun buy(activity: Activity, productId: String, result: (BuyResult) -> Unit) = result(BuyResult.Failed(tr(R.string.buy_not_set_up)))
+    override fun restore(result: (BuyResult) -> Unit) = result(BuyResult.Failed(tr(R.string.buy_not_set_up)))
 }

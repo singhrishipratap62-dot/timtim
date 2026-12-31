@@ -19,6 +19,7 @@ import app.glow.R
 import app.glow.Snapshot
 import app.glow.core.BlockReason
 import app.glow.graph
+import app.glow.tr
 import app.glow.ui.MainActivity
 import app.glow.ui.minutesText
 import app.glow.widget.GlowWidget
@@ -109,13 +110,14 @@ class GuardService : Service() {
         } ?: return
         val (done, open, snap) = result
         if (done) SessionAlarm.tell(this)
+        if (snap.rule != null && g.store.now.run { feedConsent && closeFloating }) FeedService.closeFloating()
         val pkg = open.blocked
         if (open.reason != null && pkg != null && snap.tracking) overlay.show(pkg, open.reason, open.feed) else overlay.hide()
         updateOutside(snap)
     }
 
     private fun updateOutside(s: Snapshot) {
-        val key = "${s.day}|${s.score}|${s.usedMinutes}|${s.rule}|${s.tracking}|${graph.store.now.outfit}|${graph.store.now.budgetMinutes}"
+        val key = "${s.day}|${s.score}|${s.usedMinutes}|${s.rule}|${s.tracking}|${graph.store.now.outfit}|${graph.store.now.budgetMinutes}|${resources.configuration.locales[0]}"
         if (key == lastWidget) return
         lastWidget = key
         getSystemService(NotificationManager::class.java).notify(NOTE_ID, note(s))
@@ -125,16 +127,16 @@ class GuardService : Service() {
     private fun note(s: Snapshot): Notification {
         val left = (graph.store.now.budgetMinutes - s.usedMinutes).coerceAtLeast(0)
         val text = when {
-            !s.tracking -> "Usage access is off. Tap to fix it."
-            s.rule == BlockReason.FOCUS_LOCK || s.rule == BlockReason.FOCUS_SESSION -> "Focus session running"
-            s.rule == BlockReason.FOCUS_WINDOW -> "Focus hours are on"
-            s.rule == BlockReason.BUDGET_SPENT -> "Today's limit is used up"
-            graph.store.now.apps.isEmpty() -> "Short videos are switched off"
-            else -> "${minutesText(left)} left today"
+            !s.tracking -> tr(R.string.note_no_access)
+            s.rule == BlockReason.FOCUS_LOCK || s.rule == BlockReason.FOCUS_SESSION -> tr(R.string.note_session)
+            s.rule == BlockReason.FOCUS_WINDOW -> tr(R.string.note_hours)
+            s.rule == BlockReason.BUDGET_SPENT -> tr(R.string.limit_done)
+            graph.store.now.apps.isEmpty() -> tr(R.string.note_feeds_off)
+            else -> tr(R.string.left_today, minutesText(left))
         }
         return NotificationCompat.Builder(this, App.CHANNEL_GUARD)
             .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle("Glow ${s.score}%")
+            .setContentTitle(tr(R.string.note_glow, s.score))
             .setContentText(text)
             .setContentIntent(openApp(this))
             .setOngoing(true)

@@ -20,11 +20,17 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.glow.R
+import app.glow.tr
 
 object Night {
     val sky = Color(0xFF10122B)
@@ -46,15 +52,27 @@ private val colors = darkColorScheme(
     error = Night.coral, onError = Night.sky,
 )
 
-private val type = Typography(
-    displayMedium = TextStyle(fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.Black),
-    headlineMedium = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold),
-    titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 23.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    labelLarge = TextStyle(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold),
-    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
+/** Baloo 2 by Ek Type, one file for every weight, with Latin and Devanagari letters. Licence: docs/licences/baloo2-OFL.txt */
+@OptIn(ExperimentalTextApi::class)
+private val baloo = FontFamily(
+    listOf(400, 600, 700, 800).map { Font(R.font.baloo2, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) },
 )
+
+private val type = Typography().run {
+    fun TextStyle.ours(size: Int, line: Int, weight: FontWeight = fontWeight ?: FontWeight.Normal) =
+        copy(fontFamily = baloo, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = 0.sp)
+    copy(
+        displayMedium = displayMedium.ours(46, 52, FontWeight.ExtraBold),
+        headlineMedium = headlineMedium.ours(27, 34, FontWeight.ExtraBold),
+        headlineSmall = headlineSmall.ours(23, 30, FontWeight.Bold), // dialog titles
+        titleMedium = titleMedium.ours(18, 25, FontWeight.Bold),
+        bodyLarge = bodyLarge.ours(17, 24),
+        bodyMedium = bodyMedium.ours(15, 21),
+        bodySmall = bodySmall.ours(13, 18), // the small label on a filled-in text field
+        labelLarge = labelLarge.ours(17, 22, FontWeight.Bold),
+        labelMedium = labelMedium.ours(13, 17, FontWeight.SemiBold),
+    )
+}
 
 @Composable
 fun GlowTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = colors, typography = type) {
@@ -100,9 +118,9 @@ fun Body(text: String, modifier: Modifier = Modifier, color: Color = Night.muted
     Text(text, modifier, color = color, style = MaterialTheme.typography.bodyMedium, textAlign = align)
 
 fun minutesText(m: Int): String = when {
-    m < 60 -> "$m min"
-    m % 60 == 0 -> "${m / 60} h"
-    else -> "${m / 60} h ${m % 60} min"
+    m < 60 -> tr(R.string.time_min, m)
+    m % 60 == 0 -> tr(R.string.time_h, m / 60)
+    else -> tr(R.string.time_h_min, m / 60, m % 60)
 }
 
 fun clockText(ms: Long): String {

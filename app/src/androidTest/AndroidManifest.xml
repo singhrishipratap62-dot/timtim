@@ -4,7 +4,9 @@
     <application android:enableOnBackInvokedCallback="false" android:label="Pretend videos">
         <activity
             android:name="app.glow.pretend.PretendVideos"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
             android:exported="true"
+            android:supportsPictureInPicture="true"
             android:theme="@android:style/Theme.Material.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

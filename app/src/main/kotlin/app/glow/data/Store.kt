@@ -9,6 +9,7 @@ import app.glow.core.FocusSession
 import app.glow.core.FocusWindow
 import app.glow.core.Goal
 import app.glow.core.Outfit
+import app.glow.core.Talk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -39,6 +40,9 @@ data class Settings(
     /** Rules that did not find their feed, as "key:rule version:app version", and the ones they were told about. */
     val feedBroken: Set<String> = emptySet(),
     val feedTold: Set<String> = emptySet(),
+    /** Also close the small floating video of an app that is blocked right now. Has its own notice, so its own yes. */
+    val closeFloating: Boolean = false,
+    val talk: Talk = Talk.HINGLISH,
 ) {
     val feedsOn: Boolean get() = feedConsent && feeds.isNotEmpty()
     val ageOrYoung: AgeBand get() = age ?: AgeBand.UNDER_18
@@ -80,6 +84,8 @@ class Store(context: Context) {
             putString("feeds", next.feeds.joinToString("\n"))
             putString("feedBroken", next.feedBroken.joinToString("\n"))
             putString("feedTold", next.feedTold.joinToString("\n"))
+            putBoolean("closeFloating", next.closeFloating)
+            putString("talk", next.talk.id)
         }
         state.value = next
     }
@@ -109,5 +115,7 @@ class Store(context: Context) {
         feeds = lines("feeds").toSet(),
         feedBroken = lines("feedBroken").toSet(),
         feedTold = lines("feedTold").toSet(),
+        closeFloating = prefs.getBoolean("closeFloating", false),
+        talk = Talk.byId(prefs.getString("talk", null)),
     )
 }

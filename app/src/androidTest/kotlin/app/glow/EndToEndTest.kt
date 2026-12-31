@@ -152,7 +152,7 @@ class EndToEndTest {
         tap("I need a short break"); assertNotNull(see("Take a short break?")); shot("13-break")
         tap("breathe 1 minute"); Thread.sleep(1500); shot("14-breathe")
         assertNotNull(see("Type this to open", 75_000)); shot("15-type")
-        val line = app.glow.core.Lines.typingSentences.first { d.hasObject(By.text(it)) }
+        val line = app.glow.core.Lines.typingSentences(g.store.now.talk).first { d.hasObject(By.text(it)) }
         d.findObject(By.clazz("android.widget.EditText")).text = line
         tap("Open for 5 minutes")
         assertOpened(); shot("16-on-break")
@@ -199,10 +199,11 @@ class EndToEndTest {
             g.store.update { it.copy(session = FocusSession(now.copy(wallMs = now.wallMs - length + 8_000, elapsedMs = now.elapsedMs - length + 8_000), length)) }
             SessionAlarm.set(c)
         }
-        val end = System.currentTimeMillis() + 90_000
-        while (g.store.now.session != null && System.currentTimeMillis() < end) Thread.sleep(500)
+        val due = System.currentTimeMillis() + 8_000
+        while (g.store.now.session != null && System.currentTimeMillis() < due + 30_000) Thread.sleep(200)
+        android.util.Log.i("EndToEnd", "Session ended ${System.currentTimeMillis() - due} ms after it was due")
         assertFalse("the screen stayed off", g.device.screenOn)
-        assertNull("the session ended", g.store.now.session)
+        assertNull("the session ended within half a minute", g.store.now.session)
         Thread.sleep(1_500)
         assertTrue("the person is told", notes.activeNotifications.any { it.id == SessionAlarm.NOTE_DONE })
         assertEquals(before + 1, g.engine.refresh().sessionsToday)
@@ -360,6 +361,93 @@ class EndToEndTest {
         switchService(false)
     }
 
+    private fun floating() = inst.getUiAutomation(KEEP_SERVICES).windows.any { it.isInPictureInPictureMode }
+    private fun float() { pretend("pip"); until(15_000, "the video floats") { floating() }; Thread.sleep(1_500) }
+
+    /** A blocked app must not go on in a small window, but only for someone who asked for that. */
+    @Test
+    fun j_floatingVideosOfBlockedAppsClose() {
+        ready { it.copy(apps = listOf("${c.packageName}.test"), feedConsent = true, feeds = emptySet(), closeFloating = false) }
+        open(c.packageName); tap("Limits"); tap("Block only Reels and Shorts"); tap("Close floating videos too")
+        assertNotNull(see("One more thing it may do")); shot("70-floating-notice")
+        tap("No thanks"); Thread.sleep(500); assertFalse(g.store.now.closeFloating)
+        tap("Close floating videos too"); tap("I agree")
+        until(3_000, "the switch is on") { g.store.now.closeFloating }
+        shot("71-floating-on")
+        if (!c.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+            android.util.Log.i("EndToEnd", "This phone has no floating videos, so closing them was not tested here")
+            return
+        }
+        switchService(true)
+        try {
+            d.pressHome(); float()
+            Thread.sleep(4_000); assertTrue("it may float while nothing is blocked", floating()); shot("72-floating")
+            inst.runOnMainSync { g.store.update { it.copy(closeFloating = false, session = FocusSession(g.device.stamp(), 25 * 60_000L)) }; GuardService.start(c) }
+            Thread.sleep(5_000); assertTrue("it stays for someone who did not ask", floating())
+            inst.runOnMainSync { g.store.update { it.copy(closeFloating = true) } }
+            val from = System.currentTimeMillis()
+            until(15_000, "the floating video of a blocked app closes") { !floating() }
+            android.util.Log.i("EndToEnd", "Floating video closed after ${System.currentTimeMillis() - from} ms")
+            shot("73-floating-closed")
+            inst.runOnMainSync { g.engine.grantBreak(5) }
+            float(); Thread.sleep(4_000); assertTrue("it may float during a break", floating())
+            inst.runOnMainSync { g.store.update { it.copy(pass = null) } }
+            until(15_000, "it closes when the break ends") { !floating() }
+        } finally {
+            inst.runOnMainSync { g.store.update { it.copy(session = null, pass = null) } }
+            switchService(false)
+        }
+    }
+
+    @Test
+    fun k_weeklyRecapAndHowItTalks() {
+        ready { it.copy(talk = app.glow.core.Talk.HINGLISH) }
+        val today = LocalDate.now()
+        val usual = g.engine.recapDay
+        try {
+            g.history.clear()
+            for (i in 1L..14L) g.history.saveUsage(today.minusDays(i), if (i <= 7) 45 * 60_000L else 80 * 60_000L, 60, true)
+            for (i in 1L..4L) g.history.addSession(today.minusDays(i))
+            g.engine.recapDay = today.dayOfWeek
+            inst.runOnMainSync { g.engine.refresh() }
+            open(c.packageName)
+            assertNotNull(see("left today", 20_000))
+            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().textContains("Inside your limit on")) }
+            assertNotNull(see("Your week")); assertNotNull(see("less than the week before")); shot("80-week")
+        } finally {
+            g.engine.recapDay = usual
+            g.history.clear()
+            inst.runOnMainSync { g.engine.refresh() }
+        }
+        tap("Me"); tap("English")
+        until(3_000, "it talks English") { g.store.now.talk == app.glow.core.Talk.ENGLISH }
+        shot("81-talk")
+        inst.runOnMainSync { g.store.update { it.copy(talk = app.glow.core.Talk.HINGLISH) } }
+    }
+
+    /** Every main screen in Hindi, to see that nothing is cut off. Test builds only, until somebody has read the Hindi. */
+    @Test
+    fun l_hindi() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return
+        fun exact(t: String) { val o = d.wait(Until.findObject(By.text(t)), 10_000); assertNotNull("'$t' should be on screen", o); o.click(); d.waitForIdle() }
+        ready()
+        d.executeShellCommand("cmd locale set-app-locales ${c.packageName} --locales hi")
+        try {
+            open(c.packageName); assertNotNull("the home page is in Hindi", see("बाकी", 20_000)); shot("90-hi-home")
+            exact("लिमिट"); Thread.sleep(1500); shot("91-hi-limits")
+            tap("सिर्फ Reels"); shot("92-hi-feeds"); d.pressBack()
+            exact("फोकस"); shot("93-hi-focus")
+            exact("मैं"); shot("94-hi-me")
+            inst.runOnMainSync { g.store.update { it.copy(session = FocusSession(g.device.stamp(), 25 * 60_000L)) }; GuardService.start(c) }
+            open(target); assertNotNull(see("फोकस पर वापस", 20_000)); shot("95-hi-block")
+            tap("मुझे छोटा ब्रेक"); assertNotNull(see("छोटा ब्रेक लेना")); shot("96-hi-break")
+        } finally {
+            inst.runOnMainSync { g.store.update { it.copy(session = null) } }
+            d.executeShellCommand("cmd locale set-app-locales ${c.packageName} --locales en")
+        }
+        open(c.packageName); assertNotNull("back in English", see("left today", 20_000))
+    }
+
     private companion object { const val KEEP_SERVICES = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES }
 
     @Test
@@ -373,7 +461,7 @@ class EndToEndTest {
         tap("Continue"); Thread.sleep(2500)
         assertTrue("test purchase turns Pro on", g.store.now.isPro)
         fun save(b: Bitmap, n: String) = File(shots, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        save(ShareCard.draw(g.engine.refresh(), Outfit.TOPPER, true), "40-share")
+        save(ShareCard.draw(c, g.engine.refresh(), Outfit.TOPPER, true), "40-share")
         save(MascotCanvas.bitmap(72, Outfit.PLAIN, 240, 280), "41-widget")
     }
 }

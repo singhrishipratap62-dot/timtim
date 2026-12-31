@@ -60,7 +60,7 @@ class BlockOverlay(private val context: Context) {
         if (!g.device.canDrawOver()) return
         val snap = g.engine.snapshot.value
         val s = g.store.now
-        val line = Lines.pick(s.goal, snap.stage, LocalTime.now().hour, reason, snap.score, s.recentLines, System.nanoTime())
+        val line = Lines.pick(s.talk, s.goal, snap.stage, LocalTime.now().hour, reason, snap.score, s.recentLines, System.nanoTime())
         g.store.update { it.copy(recentLines = (it.recentLines + line.text).takeLast(RECENT)) }
         val view = Root(context) {
             GlowTheme {

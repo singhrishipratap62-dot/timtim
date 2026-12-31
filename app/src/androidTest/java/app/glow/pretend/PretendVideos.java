@@ -1,6 +1,7 @@
 package app.glow.pretend;
 
 import android.app.Activity;
+import android.app.PictureInPictureParams;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -13,7 +14,7 @@ import app.glow.test.R;
 /**
  * A stand-in for a short-video app, laid out like the real ones: a feed that fills the space above a tab bar.
  * In Java because the test APK's own process has no Kotlin library.
- * Modes: feed, shelf (a row of short videos), waiting (the feed is ready, off screen), renamed (the app changed its ids).
+ * Modes: pip (a small floating video), feed, shelf (a row of short videos), waiting (the feed is ready, off screen), renamed (the app changed its ids).
  */
 public class PretendVideos extends Activity {
     private String mode;
@@ -22,6 +23,14 @@ public class PretendVideos extends Activity {
         super.onCreate(b);
         String m = getIntent().getStringExtra("mode");
         show(m == null ? "home" : m);
+    }
+
+    @Override protected void onPostResume() {
+        super.onPostResume();
+        if (!mode.equals("pip") || isInPictureInPictureMode()) return;
+        getWindow().getDecorView().post(new Runnable() {
+            @Override public void run() { enterPictureInPictureMode(new PictureInPictureParams.Builder().build()); }
+        });
     }
 
     private void show(String m) {
@@ -35,7 +44,7 @@ public class PretendVideos extends Activity {
         FrameLayout top = new FrameLayout(this);
         TextView home = text("Pretend home page", Color.BLACK);
         top.addView(home, new FrameLayout.LayoutParams(-1, -1));
-        if (!m.equals("home")) {
+        if (!m.equals("home") && !m.equals("pip")) {
             TextView feed = text("Pretend short video", Color.WHITE);
             feed.setBackgroundColor(Color.rgb(150, 30, 60));
             if (!m.equals("renamed")) feed.setId(R.id.reel_recycler);

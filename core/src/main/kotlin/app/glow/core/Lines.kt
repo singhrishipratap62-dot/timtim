@@ -4,6 +4,13 @@ enum class LineTag { ANY, EXAM, WORK, NIGHT, LOW, LOCK, BUDGET, FEED }
 
 data class Line(val text: String, val tag: LineTag)
 
+/** How the mascot talks. The rest of the interface follows the phone's language instead. */
+enum class Talk(val id: String) {
+    HINGLISH("hinglish"), ENGLISH("english");
+
+    companion object { fun byId(id: String?): Talk = entries.firstOrNull { it.id == id } ?: HINGLISH }
+}
+
 /**
  * What the mascot says on the block screen. All written for this app.
  *
@@ -14,7 +21,7 @@ data class Line(val text: String, val tag: LineTag)
 object Lines {
     private fun of(tag: LineTag, vararg t: String) = t.map { Line(it, tag) }
 
-    val all: List<Line> =
+    private val hinglish: List<Line> =
         of(
             LineTag.ANY,
             "Bas ek reel? Pichhli baar bhi yahi bola tha.",
@@ -103,8 +110,100 @@ object Lines {
             "Ek aur video, phir ek ghanta. Yeh kahani suni hui hai.",
         )
 
+    /** Written on their own, not translated line by line: a joke rarely survives that. */
+    private val english: List<Line> =
+        of(
+            LineTag.ANY,
+            "Just one reel? That's what we said last time.",
+            "Glow is at %d%%. Shall we save some of it?",
+            "Your thumb came here on its own, didn't it?",
+            "I'm staying right here. So is the app. It can wait.",
+            "What did you come here for? Can't remember? Same.",
+            "The feed never ends. The day does.",
+            "Had any water today? That first.",
+            "Look out of the window for two minutes. It's free, and it's in HD.",
+            "Scroll later. First, the thing that's been on your mind.",
+            "You put me on this door yourself. I'm only doing my job.",
+            "There was no notification. I checked.",
+            "One long breath. Then we decide.",
+            "This app isn't that interesting. You are.",
+            "Phone down, chai up.",
+            "Today's trend is old by tomorrow. Your work isn't.",
+            "Watch it this evening. Let's save the light for now.",
+            "Thumbs need a day off too.",
+            "Call a friend instead. A real conversation.",
+            "Let the algorithm miss you for a bit.",
+            "Since you're here, how about a stretch?",
+            "Bored? Good. That's where ideas come from.",
+        ) + of(
+            LineTag.EXAM,
+            "One chapter, then one chai. Deal?",
+            "There's no reels section in the mock test.",
+            "Open the topic you've been avoiding. Just 10 minutes.",
+            "You can scroll a formula sheet too, you know.",
+            "25 minutes today, a calmer exam day later.",
+            "Give your textbook some screen time as well.",
+            "One question from last year's paper. Just one.",
+            "Keep the revision short, but keep it.",
+            "Write the doubt down. Then we solve it.",
+            "Library mode on. I'll be quiet, you begin.",
+            "Read one page and come back. I'm counting.",
+            "The syllabus is big. Today's part of it is small.",
+        ) + of(
+            LineTag.WORK,
+            "That mail is still in your drafts.",
+            "Tick off one task. The break feels better after.",
+            "Deadlines don't scroll. They come straight at you.",
+            "25 minutes without changing tabs. Shall we try?",
+            "The laptop is open. Let's open the mind too.",
+            "Ten minutes before a meeting are pure gold.",
+            "The hardest part of work is starting. Come on.",
+            "First the work gets done, then the feed gets fun.",
+        ) + of(
+            LineTag.NIGHT,
+            "It's late. Let's both charge our batteries.",
+            "The best show right now is sleep. Eyes closed.",
+            "Morning you will thank tonight's you.",
+            "Only fireflies glow this late. Go to sleep.",
+            "Your pillow is calling. Don't leave it on seen.",
+            "That's enough for today. Good night.",
+        ) + of(
+            LineTag.LOW,
+            "Only %d%% of my light is left. One focus session brings me back.",
+            "I've gone a little dim. Can you spare 25 minutes?",
+            "Glow %d%%. Low, but not over.",
+            "It's getting dark in here. Let's light it up again.",
+            "I'm more of a flicker than a glow today. Help me out?",
+            "The day isn't over. We can still turn it around.",
+        ) + of(
+            LineTag.LOCK,
+            "You set this lock. So it must have mattered.",
+            "You saved this time for yourself.",
+            "A little longer. I'm keeping count.",
+            "The lock is running. All is well outside.",
+            "You've come this far. Let's finish it calmly.",
+            "Focus lock on. The world can wait.",
+        ) + of(
+            LineTag.BUDGET,
+            "Today's time is used up. You get a new one tomorrow.",
+            "That was today's share. Let's keep the light we have.",
+            "You picked this limit. I'm only reminding you.",
+            "That was enough screen time. Now some real time.",
+        ) + of(
+            LineTag.FEED,
+            "This lane is closed. The rest of the app is all yours.",
+            "You came for a message, right? That part is open.",
+            "Nothing to swipe here. Only me.",
+            "The next video was just like the last one.",
+            "This feed never ends, so I ended it for you.",
+            "Whatever you came to find, search will find it.",
+            "One more video, then one more hour. We know that story.",
+        )
+
+    fun all(talk: Talk): List<Line> = if (talk == Talk.ENGLISH) english else hinglish
+
     /** Lines that fit the moment, most specific first, plus the general ones. */
-    fun candidates(goal: Goal, stage: GlowStage, hour: Int, reason: BlockReason): List<Line> {
+    fun candidates(talk: Talk, goal: Goal, stage: GlowStage, hour: Int, reason: BlockReason): List<Line> {
         val tags = buildSet {
             if (reason == BlockReason.FOCUS_LOCK) add(LineTag.LOCK)
             if (reason == BlockReason.BUDGET_SPENT) add(LineTag.BUDGET)
@@ -119,12 +218,12 @@ object Lines {
             // The general lines are about closing the whole app, which is not what happens to a feed
             if (reason != BlockReason.FOCUS_LOCK && reason != BlockReason.SHORT_FEED) add(LineTag.ANY)
         }
-        return all.filter { it.tag in tags }
+        return all(talk).filter { it.tag in tags }
     }
 
     /** Picks a line using [seed] (any number), avoiding the texts in [recent]. */
-    fun pick(goal: Goal, stage: GlowStage, hour: Int, reason: BlockReason, score: Int, recent: List<String>, seed: Long): Line {
-        val fit = candidates(goal, stage, hour, reason)
+    fun pick(talk: Talk, goal: Goal, stage: GlowStage, hour: Int, reason: BlockReason, score: Int, recent: List<String>, seed: Long): Line {
+        val fit = candidates(talk, goal, stage, hour, reason)
         val fresh = fit.filter { it.text !in recent }.ifEmpty { fit }
         return fresh[Math.floorMod(seed, fresh.size.toLong()).toInt()]
     }
@@ -133,11 +232,38 @@ object Lines {
         line.text.replace("%d", score.toString()).replace("%%", "%")
 
     /** Typed during the free slow unlock. Calm and true, not a punishment. */
-    val typingSentences = listOf(
+    fun typingSentences(talk: Talk): List<String> = if (talk == Talk.ENGLISH) listOf(
+        "I chose these five minutes on purpose",
+        "Five minutes and then back to my own things",
+        "I know why I want to open this app right now",
+    ) else listOf(
         "Yeh paanch minute maine soch samajh kar chune hain",
         "Paanch minute, phir wapas apne kaam par",
         "Mujhe pata hai yeh app abhi kyun kholna hai",
     )
+
+    /** What the mascot says about itself on the home page. */
+    fun mood(talk: Talk, stage: GlowStage): String = if (talk == Talk.ENGLISH) when (stage) {
+        GlowStage.BRIGHT -> "Full glow. Keep it just like this."
+        GlowStage.STEADY -> "Going well."
+        GlowStage.FLICKER -> "I'm flickering a bit. Keep an eye on me."
+        GlowStage.DIM -> "My light is getting low, friend."
+        GlowStage.EMBER -> "Just one spark left. We start again tomorrow."
+    } else when (stage) {
+        GlowStage.BRIGHT -> "Poori roshni. Aise hi chalte raho."
+        GlowStage.STEADY -> "Achha chal raha hai."
+        GlowStage.FLICKER -> "Thoda jhilmila raha hoon. Dekh lena."
+        GlowStage.DIM -> "Roshni kam ho rahi hai yaar."
+        GlowStage.EMBER -> "Bas ek chingaari bachi hai. Kal phir se."
+    }
+
+    fun breathe(talk: Talk, inward: Boolean): String =
+        if (talk == Talk.ENGLISH) (if (inward) "Breathe in" else "Breathe out") else (if (inward) "Saans andar" else "Saans bahar")
+
+    /** Under the countdown of a running session. */
+    fun running(talk: Talk): String = if (talk == Talk.ENGLISH) "Phone down. You've got this." else "Phone neeche, kaam upar."
+
+    fun shareTitle(talk: Talk): String = if (talk == Talk.ENGLISH) "Today's glow" else "Aaj ka glow"
 }
 
 enum class Goal(val id: String) {

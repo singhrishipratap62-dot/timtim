@@ -234,37 +234,48 @@ class PlanTest {
 }
 
 class LinesTest {
-    @Test fun `enough lines, none repeated, all short`() {
-        assertTrue(Lines.all.size >= 60)
-        assertEquals(Lines.all.size, Lines.all.map { it.text }.toSet().size)
-        for (l in Lines.all) assertTrue(l.text, Lines.render(l, 100).length <= 90)
+    private fun each(check: (Talk, List<Line>) -> Unit) = Talk.entries.forEach { check(it, Lines.all(it)) }
+
+    @Test fun `enough lines, none repeated, all short`() = each { _, all ->
+        assertTrue(all.size >= 60)
+        assertEquals(all.size, all.map { it.text }.toSet().size)
+        for (l in all) assertTrue(l.text, Lines.render(l, 100).length <= 90)
     }
     @Test fun `no insults or pay shaming`() {
-        val banned = listOf("gadha", "ullu", "bewakoof", "pagal", "stupid", "loser", "paise", "₹", "fail", "brainrot", "nikamma")
-        for (l in Lines.all) for (b in banned) assertFalse("${l.text} has $b", l.text.lowercase().contains(b))
+        val banned = listOf("gadha", "ullu", "bewakoof", "pagal", "stupid", "loser", "paise", "₹", "fail", "brainrot", "nikamma", "lazy", "idiot", "money", "addict", "waste")
+        each { _, all -> for (l in all) for (b in banned) assertFalse("${l.text} has $b", l.text.lowercase().contains(b)) }
     }
-    @Test fun `percent signs render`() {
-        for (l in Lines.all) assertFalse(Lines.render(l, 14).contains(Regex("%d|%%")))
-        assertTrue(Lines.all.any { Lines.render(it, 14).contains("14%") })
+    @Test fun `percent signs render`() = each { _, all ->
+        for (l in all) assertFalse(Lines.render(l, 14).contains(Regex("%d|%%")))
+        assertTrue(all.any { Lines.render(it, 14).contains("14%") })
     }
-    @Test fun `every situation has several lines and recent ones are skipped`() {
+    @Test fun `every situation has several lines and recent ones are skipped`() = each { t, _ ->
         for (g in Goal.entries) for (s in GlowStage.entries) for (h in 0..23) for (r in BlockReason.entries) {
-            val c = Lines.candidates(g, s, h, r); assertTrue(c.size >= 6)
+            val c = Lines.candidates(t, g, s, h, r); assertTrue(c.size >= 6)
             val recent = c.take(c.size - 1).map { it.text }
-            assertEquals(c.last(), Lines.pick(g, s, h, r, 10, recent, -7L))
+            assertEquals(c.last(), Lines.pick(t, g, s, h, r, 10, recent, -7L))
         }
     }
 
-    @Test fun `budget lines only show when the budget is spent`() {
+    @Test fun `budget lines only show when the budget is spent`() = each { t, _ ->
         for (r in BlockReason.entries) for (g in Goal.entries) for (st in GlowStage.entries) for (h in listOf(1, 10, 23)) {
-            val c = Lines.candidates(g, st, h, r)
+            val c = Lines.candidates(t, g, st, h, r)
             assertEquals(r == BlockReason.BUDGET_SPENT, c.any { it.tag == LineTag.BUDGET })
             assertTrue("at least 6 lines for $r", c.size >= 6)
         }
     }
 
     @Test fun `the mascot always speaks in the masculine`() =
-        Lines.all.forEach { assertTrue(it.text, !Regex("(rahi|gayi|jaungi) ?hoon|jaungi").containsMatchIn(it.text)) }
+        Lines.all(Talk.HINGLISH).forEach { assertTrue(it.text, !Regex("(rahi|gayi|jaungi) ?hoon|jaungi").containsMatchIn(it.text)) }
+
+    @Test fun `English mode has no Hindi left in it`() {
+        val hindi = Regex("\\b(hai|hoon|ho|ka|ki|ke|ko|se|na|toh|aur|kar|raha|rahi|nahi|bas|yeh|woh|phir|thoda|aaj|kal)\\b", RegexOption.IGNORE_CASE)
+        val texts = Lines.all(Talk.ENGLISH).map { it.text } + Lines.typingSentences(Talk.ENGLISH) +
+            GlowStage.entries.map { Lines.mood(Talk.ENGLISH, it) } + listOf(true, false).map { Lines.breathe(Talk.ENGLISH, it) } + Lines.shareTitle(Talk.ENGLISH)
+        for (t in texts) assertFalse(t, hindi.containsMatchIn(t))
+        // The two sets are the same size, so neither language repeats itself sooner
+        assertEquals(LineTag.entries.map { k -> Lines.all(Talk.HINGLISH).count { it.tag == k } }, LineTag.entries.map { k -> Lines.all(Talk.ENGLISH).count { it.tag == k } })
+    }
 
     @Test fun `help for greyed out switches shows only when it can be the cause`() {
         fun help(sdk: Int = 36, installer: String? = "com.android.chrome", back: Boolean = true, on: Boolean = false) =
@@ -279,5 +290,29 @@ class LinesTest {
     @Test fun `the mascot can be drawn in every mood and outfit`() {
         for (o in Outfit.entries) for (score in 0..100 step 5) for (blink in listOf(false, true))
             assertTrue(MascotScene.build(score, o, 0.3f, blink).isNotEmpty())
+    }
+}
+
+class RecapTest {
+    private val sunday = LocalDate.of(2027, 1, 3)
+    private fun day(back: Long, minutes: Int, tracked: Boolean = true, sessions: Int = 1) =
+        RecapDay(DaySummary(sunday.minusDays(back), min(minutes), 60, tracked), sessions)
+
+    @Test fun `compares full weeks and leaves today out`() {
+        val days = listOf(day(0, 500)) + (1L..7).map { day(it, if (it <= 2) 90 else 40) } + (8L..14).map { day(it, 80) } + day(15, 900)
+        val r = Recap.of(days, sunday)!!
+        assertEquals(7, r.daysTracked); assertEquals(5, r.daysInside); assertEquals(7, r.sessions)
+        assertEquals((2 * 90 + 5 * 40) / 7, r.averageMinutes)
+        assertEquals(r.averageMinutes - 80, r.changeMinutes)
+    }
+    @Test fun `too few days means no card, or no comparison`() {
+        assertNull(Recap.of(listOf(day(1, 10), day(2, 10)), sunday))
+        assertNull(Recap.of((1L..7).map { day(it, 10, tracked = it < 3) }, sunday))
+        val r = Recap.of((1L..7).map { day(it, 10) } + listOf(day(8, 10), day(9, 10)), sunday)!!
+        assertNull(r.changeMinutes)
+    }
+    @Test fun `untracked days do not make the week look better`() {
+        val r = Recap.of((1L..7).map { day(it, if (it > 4) 0 else 60, tracked = it <= 4) }, sunday)!!
+        assertEquals(60, r.averageMinutes); assertEquals(4, r.daysTracked); assertEquals(4, r.daysInside)
     }
 }

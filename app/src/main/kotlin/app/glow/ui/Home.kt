@@ -27,57 +27,54 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.glow.BuildConfig
+import app.glow.R
 import app.glow.Snapshot
-import app.glow.core.GlowStage
+import app.glow.core.Lines
 import app.glow.core.Plan
+import app.glow.core.Recap
 import app.glow.core.UsageCalculator
 import app.glow.data.Settings
 import app.glow.graph
+import app.glow.locale
 import app.glow.money.Banner
 import app.glow.share.ShareCard
+import app.glow.tr
+import app.glow.trn
+import java.time.format.TextStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.time.format.TextStyle
-import java.util.Locale
-
-private fun mood(s: GlowStage) = when (s) {
-    GlowStage.BRIGHT -> "Poori roshni. Aise hi chalte raho."
-    GlowStage.STEADY -> "Achha chal raha hai."
-    GlowStage.FLICKER -> "Thoda jhilmila raha hoon. Dekh lena."
-    GlowStage.DIM -> "Roshni kam ho rahi hai yaar."
-    GlowStage.EMBER -> "Bas ek chingaari bachi hai. Kal phir se."
-}
 
 @Composable
 fun Home(s: Settings, snap: Snapshot, openLimits: () -> Unit, openFocus: () -> Unit, openFeeds: () -> Unit) {
     val c = LocalContext.current
     val access = rememberAccess()
     if (!access.essentials) Card(color = Night.raised) {
-        Title("I can't watch your limits yet")
-        Body("Turn these on and I'll start counting.")
+        Title(tr(R.string.home_no_access))
+        Body(tr(R.string.home_no_access_text))
         Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
-            if (!access.usage) SoftButton("Turn on usage access") { openUsageAccess(c) }
-            if (!access.overlay) SoftButton("Turn on display over apps") { openOverlayAccess(c) }
+            if (!access.usage) SoftButton(tr(R.string.home_usage)) { openUsageAccess(c) }
+            if (!access.overlay) SoftButton(tr(R.string.home_overlay)) { openOverlayAccess(c) }
         }
     }
     if (access.showRestrictedHelp) RestrictedHelp()
     if (s.feedsOn && !rememberFeedAccess().on) Card(color = Night.raised, onClick = openFeeds) {
-        Title("Short videos are not covered")
-        Body("Android's switch for it is off. Tap to turn it on.")
+        Title(tr(R.string.home_feeds_off))
+        Body(tr(R.string.home_feeds_off_text))
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Mascot(snap.score, s.outfit, Modifier.fillMaxWidth().height(230.dp))
         Text("${snap.score}%", style = MaterialTheme.typography.displayMedium, color = Night.amber)
         Title(stageText(snap.stage))
-        Body(mood(snap.stage), align = TextAlign.Center)
+        Body(Lines.mood(s.talk, snap.stage), align = TextAlign.Center)
     }
-    if (s.apps.isEmpty()) BigButton("Choose apps to limit", onClick = openLimits)
+    snap.recap?.let { WeekCard(it) }
+    if (s.apps.isEmpty()) BigButton(tr(R.string.home_choose), onClick = openLimits)
     else {
         Card(onClick = openLimits) {
             val left = (s.budgetMinutes - snap.usedMinutes).coerceAtLeast(0)
-            Title(if (left == 0) "Today's limit is used up" else "${minutesText(left)} left today")
+            Title(if (left == 0) tr(R.string.limit_done) else tr(R.string.left_today, minutesText(left)))
             Bar(snap.usedMinutes.toFloat() / s.budgetMinutes, Modifier.padding(vertical = 10.dp), if (left == 0) Night.coral else Night.mint)
-            Body("${minutesText(snap.usedMinutes)} of ${minutesText(s.budgetMinutes)} used")
+            Body(tr(R.string.home_used, minutesText(snap.usedMinutes), minutesText(s.budgetMinutes)))
             val active = Plan.activeApps(s.apps, s.isPro)
             snap.perApp.filterKeys { it in active }.filterValues { it >= 60_000 }.entries.sortedByDescending { it.value }.take(4).forEach { (pkg, ms) ->
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -86,22 +83,22 @@ fun Home(s: Settings, snap: Snapshot, openLimits: () -> Unit, openFocus: () -> U
                 }
             }
         }
-        BigButton(if (s.session != null) "See my focus session" else "Start a focus session", onClick = openFocus)
+        BigButton(if (s.session != null) tr(R.string.home_see_session) else tr(R.string.home_start_session), onClick = openFocus)
     }
     Card {
-        Title(if (snap.streak.current == 0) "Your streak starts with today" else "${snap.streak.current} day streak")
-        Body("Best so far: ${snap.streak.best}. A day counts when you stay inside your limit.")
+        Title(if (snap.streak.current == 0) tr(R.string.streak_none) else tr(R.string.streak_days, snap.streak.current))
+        Body(tr(R.string.streak_best, snap.streak.best))
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.SpaceBetween) {
             snap.week.forEach { d ->
                 val today = d.day == snap.day
                 val good = d.tracked && d.usedMs <= (d.budgetMinutes + 5) * 60_000L
-                val what = if (today) "today" else if (!d.tracked) "not tracked" else if (good) "inside the limit" else "over the limit"
+                val what = if (today) tr(R.string.day_today) else if (!d.tracked) tr(R.string.day_untracked) else if (good) tr(R.string.day_inside) else tr(R.string.day_over)
                 Column(
-                    Modifier.semantics(mergeDescendants = true) { contentDescription = "${d.day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}, $what" },
+                    Modifier.semantics(mergeDescendants = true) { contentDescription = "${d.day.dayOfWeek.getDisplayName(TextStyle.FULL, locale())}, $what" },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(Modifier.width(26.dp).height(26.dp).background(if (today) Night.amber else if (!d.tracked) Night.raised else if (good) Night.mint else Night.coral, RoundedCornerShape(9.dp)))
-                    Text(d.day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.ENGLISH), color = Night.muted, style = MaterialTheme.typography.labelMedium)
+                    Text(d.day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale()), color = Night.muted, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -109,14 +106,32 @@ fun Home(s: Settings, snap: Snapshot, openLimits: () -> Unit, openFocus: () -> U
     val scope = rememberCoroutineScope()
     var withTime by rememberSaveable { mutableStateOf(false) }
     Card {
-        Title("Show off your glow")
-        Body("A picture for your WhatsApp Status or Story. It never names your apps.")
+        Title(tr(R.string.share_title))
+        Body(tr(R.string.share_text))
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Body("Include my minutes", Modifier.weight(1f))
+            Body(tr(R.string.share_minutes), Modifier.weight(1f))
             androidx.compose.material3.Switch(withTime, { withTime = it })
         }
-        SoftButton("Share picture") { scope.launch(Dispatchers.Default) { ShareCard.share(c, snap, s.outfit, withTime) } }
+        SoftButton(tr(R.string.share_button)) { scope.launch(Dispatchers.Default) { ShareCard.share(c, snap, s.outfit, withTime) } }
     }
     if (Plan.showsAds(s.isPro)) Banner()
     Body("${BuildConfig.APP_NAME} ${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(), align = TextAlign.Center)
+}
+
+/** Sundays only. Plain numbers, no blame, and like everything we show others it names no apps. */
+@Composable
+private fun WeekCard(r: Recap) = Card(color = Night.raised) {
+    Title(tr(R.string.week_title))
+    Text(tr(R.string.week_average, minutesText(r.averageMinutes)), style = MaterialTheme.typography.headlineMedium, color = Night.amber)
+    val change = r.changeMinutes
+    if (change != null) Body(
+        when {
+            change <= -Recap.SAME_MINUTES -> tr(R.string.week_less, minutesText(-change))
+            change >= Recap.SAME_MINUTES -> tr(R.string.week_more, minutesText(change))
+            else -> tr(R.string.week_same)
+        },
+        color = if (change <= -Recap.SAME_MINUTES) Night.mint else Night.muted,
+    )
+    Body(tr(R.string.week_inside, r.daysInside, r.daysTracked), Modifier.padding(top = 8.dp))
+    if (r.sessions > 0) Body(trn(R.plurals.week_sessions, r.sessions))
 }

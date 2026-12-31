@@ -2,10 +2,11 @@ package app.glow.ui
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -29,12 +29,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import app.glow.R
 import app.glow.graph
 import app.glow.service.GuardService
+import app.glow.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-enum class Tab(val label: String) { HOME("Home"), APPS("Limits"), FOCUS("Focus"), ME("Me") }
+enum class Tab(@StringRes val label: Int) { HOME(R.string.tab_home), APPS(R.string.tab_limits), FOCUS(R.string.tab_focus), ME(R.string.tab_me) }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,7 +76,7 @@ class MainActivity : ComponentActivity() {
                     Tab.entries.forEach { t ->
                         NavigationBarItem(
                             selected = tab == t, onClick = { tab = t },
-                            icon = { TabIcon(t) }, label = { Text(t.label) },
+                            icon = { TabIcon(t) }, label = { Text(tr(t.label)) },
                             colors = NavigationBarItemDefaults.colors(selectedIconColor = Night.sky, selectedTextColor = Night.amber, indicatorColor = Night.amber, unselectedIconColor = Night.muted, unselectedTextColor = Night.muted),
                         )
                     }

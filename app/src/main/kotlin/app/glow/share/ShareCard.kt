@@ -9,11 +9,15 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
-import android.graphics.Typeface
 import androidx.core.content.FileProvider
+import androidx.core.content.res.ResourcesCompat
 import app.glow.BuildConfig
+import app.glow.R
 import app.glow.Snapshot
+import app.glow.core.Lines
 import app.glow.core.Outfit
+import app.glow.graph
+import app.glow.tr
 import app.glow.ui.MascotCanvas
 import app.glow.ui.minutesText
 import app.glow.ui.stageText
@@ -23,11 +27,14 @@ import java.io.File
 object ShareCard {
     private const val W = 1080
     private const val H = 1920
+    private const val HEAVY = "'wght' 800"
+    private const val LIGHT = "'wght' 500"
 
-    fun draw(s: Snapshot, outfit: Outfit, showTime: Boolean): Bitmap {
+    fun draw(context: Context, s: Snapshot, outfit: Outfit, showTime: Boolean): Bitmap {
         val b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(b)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.typeface = ResourcesCompat.getFont(context, R.font.baloo2)
         p.shader = LinearGradient(0f, 0f, 0f, H.toFloat(), 0xFF171A45.toInt(), 0xFF0B0C1F.toInt(), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), p)
         p.shader = null
@@ -40,12 +47,12 @@ object ShareCard {
         fun text(t: String, y: Float, size: Float, color: Int, bold: Boolean = true) {
             p.color = color
             p.textAlign = Paint.Align.CENTER
-            p.typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+            p.fontVariationSettings = if (bold) HEAVY else LIGHT
             p.textSize = size
             while (p.measureText(t) > W - 140 && p.textSize > 24f) p.textSize -= 2f
             c.drawText(t, W / 2f, y, p)
         }
-        text("Aaj ka glow", 300f, 60f, 0xFFAEB2DA.toInt(), false)
+        text(Lines.shareTitle(context.graph.store.now.talk), 300f, 60f, 0xFFAEB2DA.toInt(), false)
         text("${s.score}%", 520f, 230f, 0xFFFFC94D.toInt())
         text(stageText(s.stage), 610f, 58f, 0xFFF4F2FF.toInt())
         c.save()
@@ -53,9 +60,9 @@ object ShareCard {
         MascotCanvas.draw(c, app.glow.core.MascotScene.build(s.score, outfit), 800f, 780f)
         c.restore()
         val facts = buildList {
-            add("${s.streak.current}" to if (s.streak.current == 1) "day streak" else "days streak")
-            add("${s.sessionsToday}" to "focus today")
-            if (showTime) add(minutesText(s.usedMinutes) to "scrolled")
+            add("${s.streak.current}" to if (s.streak.current == 1) tr(R.string.share_streak_one) else tr(R.string.share_streak_many))
+            add("${s.sessionsToday}" to tr(R.string.share_focus))
+            if (showTime) add(minutesText(s.usedMinutes) to tr(R.string.share_scrolled))
         }
         val gap = 30f
         val cell = (W - 140f - gap * (facts.size - 1)) / facts.size
@@ -64,10 +71,10 @@ object ShareCard {
             p.color = 0xFF232757.toInt()
             c.drawRoundRect(RectF(x, 1470f, x + cell, 1660f), 44f, 44f, p)
             p.textAlign = Paint.Align.CENTER
-            p.color = 0xFFF4F2FF.toInt(); p.typeface = Typeface.DEFAULT_BOLD; p.textSize = 66f
+            p.color = 0xFFF4F2FF.toInt(); p.fontVariationSettings = HEAVY; p.textSize = 66f
             while (p.measureText(big) > cell - 40) p.textSize -= 2f
             c.drawText(big, x + cell / 2, 1562f, p)
-            p.color = 0xFFAEB2DA.toInt(); p.typeface = Typeface.DEFAULT; p.textSize = 36f
+            p.color = 0xFFAEB2DA.toInt(); p.fontVariationSettings = LIGHT; p.textSize = 36f
             c.drawText(small, x + cell / 2, 1622f, p)
         }
         text(BuildConfig.APP_NAME, 1790f, 54f, 0xFFFFC94D.toInt())
@@ -78,10 +85,10 @@ object ShareCard {
     fun share(context: Context, s: Snapshot, outfit: Outfit, showTime: Boolean) {
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
         val file = File(dir, "glow.png")
-        file.outputStream().use { draw(s, outfit, showTime).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        file.outputStream().use { draw(context, s, outfit, showTime).compress(Bitmap.CompressFormat.PNG, 100, it) }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = ClipData.newRawUri(null, uri)
-        context.startActivity(Intent.createChooser(send, "Share your glow").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(send, tr(R.string.share_chooser)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

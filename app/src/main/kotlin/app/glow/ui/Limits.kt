@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.glow.R
 import app.glow.Snapshot
 import app.glow.core.Feeds
 import app.glow.core.Plan
@@ -38,6 +39,7 @@ import app.glow.core.StrictMode
 import app.glow.data.Settings
 import app.glow.device.InstalledApp
 import app.glow.graph
+import app.glow.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,12 +52,12 @@ fun Limits(s: Settings, snap: Snapshot, modifier: Modifier, openFeeds: () -> Uni
     val apps by produceState<List<InstalledApp>?>(null) { value = withContext(Dispatchers.Default) { g.device.apps() } }
     var find by rememberSaveable { mutableStateOf("") }
     var note by remember { mutableStateOf<String?>(null) }
-    val strictNote = "Not while a block is running. You can change this once it ends."
+    val strictNote = tr(R.string.locked_change)
     fun recount() = scope.launch(Dispatchers.Default) { g.engine.refresh() }
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            Text("Your daily limit", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.headlineMedium)
+            Text(tr(R.string.limits_daily), Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.headlineMedium)
             BudgetPicker(s.budgetMinutes) { m ->
                 if (StrictMode.allows(SettingChange.SetBudget(s.budgetMinutes, m), s.strict, snap.rule)) { g.store.update { it.copy(budgetMinutes = m) }; recount() } else note = strictNote
             }
@@ -63,18 +65,18 @@ fun Limits(s: Settings, snap: Snapshot, modifier: Modifier, openFeeds: () -> Uni
         item {
             val names = Feeds.all.filter { it.key in s.feeds }.map { it.feedName }.distinct()
             Card(Modifier.padding(top = 6.dp), onClick = openFeeds) {
-                Title("Block only Reels and Shorts")
-                Body(if (!s.feedsOn) "Keep the app, lose the endless videos. Free." else "On for ${names.joinToString(", ")}", color = if (s.feedsOn) Night.mint else Night.muted)
+                Title(tr(R.string.feeds_title))
+                Body(if (!s.feedsOn) tr(R.string.limits_feeds_text) else tr(R.string.limits_feeds_on, names.joinToString(", ")), color = if (s.feedsOn) Night.mint else Night.muted)
             }
         }
         item {
-            Text("Apps that count", Modifier.padding(top = 14.dp), style = MaterialTheme.typography.headlineMedium)
-            Body(if (s.isPro) "${s.apps.size} chosen" else "${minOf(s.apps.size, Plan.FREE_APPS)} of ${Plan.FREE_APPS} free apps chosen")
+            Text(tr(R.string.limits_apps), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.headlineMedium)
+            Body(if (s.isPro) tr(R.string.limits_count, s.apps.size) else tr(R.string.limits_free_count, minOf(s.apps.size, Plan.FREE_APPS), Plan.FREE_APPS))
             note?.let { Body(it, color = Night.coral) }
-            if (!s.isPro && s.apps.size >= Plan.FREE_APPS) QuietButton("Limit more apps with Pro") { openPro() }
-            OutlinedTextField(find, { find = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Find an app") }, singleLine = true)
+            if (!s.isPro && s.apps.size >= Plan.FREE_APPS) QuietButton(tr(R.string.limits_more_pro)) { openPro() }
+            OutlinedTextField(find, { find = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(tr(R.string.limits_find)) }, singleLine = true)
         }
-        if (apps == null) item { Body("Looking at your apps...") }
+        if (apps == null) item { Body(tr(R.string.limits_loading)) }
         items(apps.orEmpty().filter { find.isBlank() || it.label.contains(find.trim(), true) }, key = { it.packageName }) { a ->
             val index = s.apps.indexOf(a.packageName)
             Row(
@@ -95,7 +97,7 @@ fun Limits(s: Settings, snap: Snapshot, modifier: Modifier, openFeeds: () -> Uni
                 if (i != null) Image(i, null, Modifier.size(40.dp)) else androidx.compose.foundation.layout.Spacer(Modifier.size(40.dp))
                 androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
                     Text(a.label, style = MaterialTheme.typography.bodyLarge)
-                    if (index >= Plan.maxApps(s.isPro)) Body("Off. Needs Pro", color = Night.coral)
+                    if (index >= Plan.maxApps(s.isPro)) Body(tr(R.string.limits_need_pro), color = Night.coral)
                 }
                 Checkbox(index >= 0, null)
             }

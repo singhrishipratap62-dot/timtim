@@ -95,7 +95,7 @@ class FeedsTest {
         assertTrue(StrictMode.allows(SettingChange.AllowFeed("youtube"), false, null))
     }
     @Test fun `feed lines do not talk about closing the app`() {
-        val c = Lines.candidates(Goal.LESS_SCROLL, GlowStage.BRIGHT, 12, BlockReason.SHORT_FEED)
+        val c = Lines.candidates(Talk.HINGLISH, Goal.LESS_SCROLL, GlowStage.BRIGHT, 12, BlockReason.SHORT_FEED)
         assertTrue(c.size >= 6 && c.all { it.tag == LineTag.FEED })
     }
 }

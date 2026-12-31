@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -26,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.glow.BuildConfig
+import app.glow.R
 import app.glow.Snapshot
 import app.glow.core.FeedRule
 import app.glow.core.Feeds
@@ -34,6 +37,7 @@ import app.glow.core.StrictMode
 import app.glow.data.Settings
 import app.glow.graph
 import app.glow.service.FeedService
+import app.glow.tr
 
 /** Covering only Reels, Shorts and the like. The notice comes first, on its own: Google Play asks for that. */
 @Composable
@@ -48,22 +52,22 @@ private fun Content(s: Settings, snap: Snapshot, close: () -> Unit) = Page(Modif
     var note by remember { mutableStateOf<String?>(null) }
     fun mayAllow(key: String) = StrictMode.allows(SettingChange.AllowFeed(key), s.strict, snap.rule)
 
-    Text("Block only Reels and Shorts", style = MaterialTheme.typography.headlineMedium)
+    Text(tr(R.string.feeds_title), style = MaterialTheme.typography.headlineMedium)
     if (!s.feedConsent) {
         Notice()
-        BigButton("I agree") { g.store.update { x -> x.copy(feedConsent = true, feeds = rules.filter { it.second }.map { it.first.key }.toSet()) } }
-        QuietButton("No thanks", Modifier.fillMaxWidth(), close)
+        BigButton(tr(R.string.agree)) { g.store.update { x -> x.copy(feedConsent = true, feeds = rules.filter { it.second }.map { it.first.key }.toSet()) } }
+        QuietButton(tr(R.string.no_thanks), Modifier.fillMaxWidth(), close)
         return@Page
     }
     if (!access.on) {
         Card(color = Night.raised) {
-            Title("One switch left")
+            Title(tr(R.string.feeds_one_left))
             Column(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(6.dp)) {
-                Body("1. Open Android's accessibility settings below.", color = Night.text)
-                Body("2. Find ${BuildConfig.APP_NAME}. It can be under \"Downloaded apps\" or \"Installed apps\".", color = Night.text)
-                Body("3. Turn it on and tap Allow.", color = Night.text)
+                Body(tr(R.string.feeds_step_1), color = Night.text)
+                Body(tr(R.string.feeds_step_2, BuildConfig.APP_NAME), color = Night.text)
+                Body(tr(R.string.feeds_step_3), color = Night.text)
             }
-            BigButton("Open accessibility settings") { openFeedAccess(c) }
+            BigButton(tr(R.string.feeds_open_settings)) { openFeedAccess(c) }
         }
         if (access.showRestrictedHelp) RestrictedHelp()
     }
@@ -73,51 +77,78 @@ private fun Content(s: Settings, snap: Snapshot, close: () -> Unit) = Page(Modif
                 note = null
                 if (on) g.store.update { it.copy(feeds = it.feeds + r.key) }
                 else if (mayAllow(r.key)) g.store.update { it.copy(feeds = it.feeds - r.key) }
-                else note = "Not while a block is running. You can change this once it ends."
+                else note = tr(R.string.locked_change)
             }
         }
     }
+    var ask by remember { mutableStateOf(false) }
+    Card {
+        SwitchRow(tr(R.string.floating_title), tr(R.string.floating_text), s.closeFloating) { on ->
+            note = null
+            if (on) ask = true
+            else if (mayAllow(FLOATING)) g.store.update { it.copy(closeFloating = false) }
+            else note = tr(R.string.locked_change)
+        }
+    }
+    if (ask) AlertDialog(
+        { ask = false },
+        confirmButton = { TextButton({ ask = false; g.store.update { it.copy(closeFloating = true) } }) { Text(tr(R.string.agree), color = Night.amber) } },
+        dismissButton = { TextButton({ ask = false }) { Text(tr(R.string.no_thanks)) } },
+        title = { Text(tr(R.string.floating_ask_title)) },
+        text = { Text(tr(R.string.floating_ask_text, BuildConfig.APP_NAME)) },
+        containerColor = Night.card,
+    )
     note?.let { Body(it, color = Night.coral) }
-    Body("Search, messages, stories and long videos stay open. A Reel that a friend sends you is covered too, because it opens in the same place.")
-    BigButton("Done", onClick = close)
-    QuietButton("Turn this off completely", Modifier.fillMaxWidth()) {
-        if (s.feeds.all(::mayAllow)) {
-            g.store.update { it.copy(feedConsent = false, feeds = emptySet(), feedBroken = emptySet()) }
+    Body(tr(R.string.feeds_what_stays))
+    BigButton(tr(R.string.done), onClick = close)
+    QuietButton(tr(R.string.feeds_off), Modifier.fillMaxWidth()) {
+        if (s.feeds.all(::mayAllow) && (!s.closeFloating || mayAllow(FLOATING))) {
+            g.store.update { it.copy(feedConsent = false, feeds = emptySet(), feedBroken = emptySet(), closeFloating = false) }
             FeedService.turnOff()
-        } else note = "Not while a block is running. You can change this once it ends."
+        } else note = tr(R.string.locked_change)
     }
 }
 
 @Composable
 private fun Notice() {
-    Body("Please read this first. It is a different access from the one you gave before.")
+    Body(tr(R.string.feeds_read_first))
     Card {
-        Title("What it needs")
-        Body("Android's accessibility access. With it, ${BuildConfig.APP_NAME} can see what is on screen in Instagram, YouTube, Snapchat and Facebook, but only in the ones you switch on here.")
+        Title(tr(R.string.feeds_needs_title))
+        Body(tr(R.string.feeds_needs_text, BuildConfig.APP_NAME))
         Spacer(Modifier.height(10.dp))
-        Title("What it looks for")
-        Body("Only whether the part that plays Reels, Shorts or Spotlight is open. Then it covers that part. When you tap \"Back to Instagram\", it presses Back for you.")
+        Title(tr(R.string.feeds_looks_title))
+        Body(tr(R.string.feeds_looks_text))
         Spacer(Modifier.height(10.dp))
-        Title("What it keeps or shares")
-        Body("Nothing. It doesn't save what is on screen, and it sends nothing anywhere.")
+        Title(tr(R.string.feeds_keeps_title))
+        Body(tr(R.string.feeds_keeps_text))
         Spacer(Modifier.height(10.dp))
-        Title("Your choice")
-        Body("Your daily limits work without it. You can turn it off at any time, here or in Android's settings.")
+        Title(tr(R.string.feeds_choice_title))
+        Body(tr(R.string.feeds_choice_text))
     }
 }
 
+private const val FLOATING = "floating"
+
 @Composable
-private fun FeedRow(r: FeedRule, on: Boolean, here: Boolean, broken: Boolean, set: (Boolean) -> Unit) = Row(
+private fun FeedRow(r: FeedRule, on: Boolean, here: Boolean, broken: Boolean, set: (Boolean) -> Unit) = SwitchRow(
+    "${r.appName} ${r.feedName}",
+    when {
+        on && broken -> tr(R.string.feed_state_missing)
+        !here -> tr(R.string.feed_state_absent)
+        r.key == "facebook" -> tr(R.string.feed_state_english)
+        else -> null
+    },
+    on, warn = on && broken, set,
+)
+
+@Composable
+private fun SwitchRow(title: String, sub: String?, on: Boolean, warn: Boolean = false, set: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(on, role = Role.Switch, onValueChange = set),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
-        Text("${r.appName} ${r.feedName}", style = MaterialTheme.typography.bodyLarge)
-        when {
-            on && broken -> Body("I couldn't find it last time, so it may stay open", color = Night.coral)
-            !here -> Body("Not on this phone")
-            r.key == "facebook" -> Body("Works when Facebook is in English")
-        }
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        if (sub != null) Body(sub, color = if (warn) Night.coral else Night.muted)
     }
     Switch(on, null, colors = SwitchDefaults.colors(checkedThumbColor = Night.sky, checkedTrackColor = Night.amber, uncheckedThumbColor = Night.muted, uncheckedTrackColor = Night.raised, uncheckedBorderColor = Night.muted))
 }
