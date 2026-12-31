@@ -1,0 +1,1 @@
+YouTube 20.10.41: Success(tab found = true, home page covered = false, Shorts covered = true, left after Back = true), broken = []
