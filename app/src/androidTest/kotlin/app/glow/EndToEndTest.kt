@@ -374,6 +374,8 @@ class EndToEndTest {
     }
 
     private fun floating() = inst.getUiAutomation(KEEP_SERVICES).windows.any { it.isInPictureInPictureMode }
+    /** Android's list of windows can miss one for a moment. A video that was closed never comes back, so a few looks are fair. */
+    private fun assertStillFloats(what: String) = until(3_000, what) { floating() }
     private fun float() { pretend("pip"); until(15_000, "the video floats") { floating() }; Thread.sleep(1_500) }
 
     /** A blocked app must not go on in a small window, but only for someone who asked for that. */
@@ -393,23 +395,25 @@ class EndToEndTest {
         switchService(true)
         try {
             d.pressHome(); float()
-            Thread.sleep(4_000); assertTrue("it may float while nothing is blocked", floating()); shot("72-floating")
+            Thread.sleep(4_000); assertStillFloats("it may float while nothing is blocked"); shot("72-floating")
             val seenAs = inst.getUiAutomation(KEEP_SERVICES).windows.joinToString { "${it.id} type ${it.type} floating ${it.isInPictureInPictureMode} root ${it.root?.packageName}" }
             android.util.Log.i("EndToEnd", "Windows as a test sees them: $seenAs")
             inst.runOnMainSync { g.store.update { it.copy(closeFloating = false, session = FocusSession(g.device.stamp(), 25 * 60_000L)) }; GuardService.start(c) }
-            Thread.sleep(5_000); assertTrue("it stays for someone who did not ask", floating())
+            Thread.sleep(5_000); assertStillFloats("it stays for someone who did not ask")
             inst.runOnMainSync { g.store.update { it.copy(closeFloating = true) } }
             val from = System.currentTimeMillis()
             until(15_000, "the floating video of a blocked app closes") { !floating() }
             android.util.Log.i("EndToEnd", "Floating video closed after ${System.currentTimeMillis() - from} ms")
             shot("73-floating-closed")
             inst.runOnMainSync { g.engine.grantBreak(5) }
-            float(); Thread.sleep(4_000); assertTrue("it may float during a break", floating())
+            float(); Thread.sleep(4_000); assertStillFloats("it may float during a break")
             inst.runOnMainSync { g.store.update { it.copy(pass = null) } }
             until(15_000, "it closes when the break ends") { !floating() }
         } finally {
             inst.runOnMainSync { g.store.update { it.copy(session = null, pass = null) } }
             switchService(false)
+            // Back to full size and out of the way, or it would lie over the next test's buttons
+            pretend("home"); Thread.sleep(1_500); d.pressHome()
         }
     }
 
@@ -425,9 +429,9 @@ class EndToEndTest {
             g.engine.recapDay = today.dayOfWeek
             inst.runOnMainSync { g.engine.refresh() }
             open(c.packageName)
-            assertNotNull(see("left today", 20_000))
-            for (part in listOf("Your week", "less than the week before", "Inside your limit on")) assertTrue("the week card says '$part'", find(part))
-            shot("80-week")
+            assertNotNull(see("Your week", 20_000))
+            for (part in listOf("Your week", "less than the week before", "Inside your limit on", "left today")) assertTrue("the week card or the one below says '$part'", find(part))
+            d.swipe(d.displayWidth / 2, d.displayHeight * 7 / 20, d.displayWidth / 2, d.displayHeight * 13 / 20, 60); shot("80-week")
         } finally {
             g.engine.recapDay = usual
             g.history.clear()
