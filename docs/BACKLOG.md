@@ -1,0 +1,40 @@
+# Backlog
+
+Take the first open task whose needs are met. Move finished ones to the bottom with the commit that proves them. **Owner** means only the owner can do it.
+
+## Before the first real users
+
+| Id | Task | Done when | Needs |
+|---|---|---|---|
+| T-10 | Week-long test on the moto edge 70 | Every line of `PHONE_TEST.md` is ticked or has a note; each failure is a task here | Owner |
+| T-11 | Fix what T-10 finds | Each failed line passes on the same phone | T-10 |
+| T-12 | Tell the user a session ended while the screen is off | A one-shot `AlarmManager.setAndAllowWhileIdle` at the end time shows the notification within a few minutes, with no exact-alarm permission. Emulator test with the screen off | |
+| T-13 | Real keys | Keys from `OWNER_GUIDE.md` are Actions secrets; a signed bundle from Actions uploads to Play's internal testing; a licence tester buys each product and a pass once | Owner accounts |
+| T-14 | Store pictures | Icon 512, feature graphic 1024×500, 4 or more phone screenshots, all original, in `docs/store/` | |
+| T-15 | Privacy policy online | Brackets filled, checked by a lawyer, on a public page, link in `branding.properties` | Owner |
+| T-16 | Name check | Play Store and trademark search noted in `DECISIONS.md`; rename if taken | Owner |
+| T-17 | Under-18 decision | Audience chosen; if 18+, onboarding stops under-18s; if 13+, `Ads.ADS_FOR_UNDER_18` set as the lawyer says | Owner |
+| T-18 | Closed test | 12 or more testers for 14 days in a row, feedback turned into tasks | T-13, Owner |
+
+## Version 2: block only Reels and Shorts (committed)
+
+| Id | Task | Done when |
+|---|---|---|
+| V2-1 | Accessibility service, off by default, with its own disclosure and consent | Turning it on needs a tap on "I agree" first; whole-app blocking works with it off |
+| V2-2 | Screen rules for YouTube Shorts and Instagram Reels | Shorts and Reels are covered within 1 second; search, messages and long videos stay open; tested on the current version of each app and the version is written down |
+| V2-3 | Rules for Facebook Reels and Snapchat Spotlight | Same as V2-2 |
+| V2-4 | Rule files with a version, and a safe fallback | When a rule stops matching, nothing is blocked and the user sees one notice |
+| V2-5 | Close the picture-in-picture gap | A floating video of a blocked app is covered or closed |
+| V2-6 | Play declaration | Reason text, video and updated privacy policy ready for the owner to submit |
+
+## Later
+
+| Id | Task | Done when |
+|---|---|---|
+| T-19 | Move to AdMob's Next-Gen SDK | Banner and rewarded test ads show; app size is not larger |
+| T-20 | Plan B if Play refuses the special-use service | Blocking runs from the Accessibility service alone |
+| T-21 | English-only lines | A setting switches every block line; same tests as Hinglish |
+| T-22 | Interface text in `strings.xml`, then Hindi | No visible text in Kotlin files; Hindi reviewed by a native reader |
+| T-23 | Own font (open licence) | Licence file in the repo, app grows under 300 KB |
+| T-24 | Weekly recap | A Sunday card with the week against the one before |
+| T-25 | Refundable deposit | Not before a lawyer's written advice (PRD section 10) |
